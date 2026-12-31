@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bioresonanz-Test per Sprache</title>
+<!-- Suchmaschinen sollen die App nicht aufnehmen -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<!-- Die App darf keine Verbindung zu fremden Servern aufbauen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bioresonanz">
+<meta name="theme-color" content="#0f3d4c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--deck:#0f3d4c;--deck2:#1b5365;--ondeck:#fff;--soft:#b9d3da;--bg:#fff;--ink:#122a33;--mut:#54707a;--line:#dbe5e8;--sel:#e3f0f3;
+--w:#ffc93c;--wi:#3d2c00;--s:#d1274b;--si:#fff;--n:#cfe0e4;--ni:#16343f;--d:#8a5cd1;--link:#0b6480}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--deck:#0b2c37;--deck2:#174656;--bg:#0c181c;--ink:#e6f0f2;--mut:#94afb7;--line:#213840;--sel:#14323c;--n:#29454e;--ni:#e0edf0;--link:#7cc6dc;color-scheme:dark}}
+:root[data-theme=dark]{--deck:#0b2c37;--deck2:#174656;--bg:#0c181c;--ink:#e6f0f2;--mut:#94afb7;--line:#213840;--sel:#14323c;--n:#29454e;--ni:#e0edf0;--link:#7cc6dc;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:var(--sel)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+.num{font-family:ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+#app{height:100dvh;display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr)}
+
+/* Anzeige links */
+#deck{background:var(--deck);color:var(--ondeck);overflow:auto;display:flex;flex-direction:column;gap:14px;
+padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+#deck button{background:var(--deck2);color:#fff}
+#deck #backP{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--deck);font-weight:700;flex:none}
+.pat{display:flex;gap:8px;align-items:stretch}
+#patBtn{flex:1;text-align:left;line-height:1.25}
+#patBtn b{display:block;font-size:17px}#patBtn span{color:var(--soft);font-size:14px}
+#disp{padding:4px 0}
+#dNum{font-size:clamp(76px,9vw,108px);line-height:.95;font-weight:700}
+#dName{font-size:21px;line-height:1.25;font-weight:600;min-height:53px;margin-top:8px;text-wrap:balance}
+#dState{min-height:26px;margin-top:6px;color:var(--soft)}
+.tag{display:inline-block;border-radius:6px;padding:1px 9px;font-weight:650;font-size:15px;white-space:nowrap}
+.schwach{background:var(--w);color:var(--wi)}.stark{background:var(--s);color:var(--si)}.ohne{background:var(--n);color:var(--ni)}.offen{background:var(--d);color:#fff}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#deck .marks .schwach{background:var(--w);color:var(--wi)}#deck .marks .stark{background:var(--s)}
+.marks .big{min-height:62px;font-size:20px;font-weight:700}
+.step{display:grid;grid-template-columns:1fr 1fr;gap:8px}#deck .step button{font-weight:700;border:2px solid var(--soft)}
+.sub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sub button{font-size:15px;padding:6px 4px}
+#deck #mic{min-height:64px;font-size:19px;font-weight:700;background:#fff;color:var(--deck);display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+#deck #mic.on{background:#7fe0b2;color:#06301e}
+#mic svg{width:26px;height:26px;flex:none}
+#mic.on svg{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){#mic.on svg{animation:none}}
+#heard{color:var(--soft);min-height:24px;overflow-wrap:anywhere}
+#say{background:#fff;color:#122a33;border:0;resize:none;height:66px;display:block}
+#msg{border-radius:10px;padding:9px 12px;background:var(--deck2);min-height:44px}
+#msg.warn{background:#ffe9b0;color:#3d2c00}
+#msg button{margin:6px 6px 0 0}#deck #msg.warn button{background:#3d2c00;color:#fff}
+
+/* rechte Seite */
+#main{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
+nav{display:flex;gap:4px;padding:10px 16px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border-radius:0;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;padding:8px 12px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--s)}
+.view{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ticks{display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center}
+.only{display:flex;align-items:center;gap:8px;white-space:nowrap}.only input{width:22px;min-height:22px;accent-color:var(--s)}
+#list h2{position:sticky;top:0;z-index:1;margin:0;padding:12px 16px 6px;font-size:15px;color:var(--link);background:var(--bg);border-bottom:1px solid var(--line)}
+#list h3{margin:0;padding:16px;font-size:20px;background:var(--deck);color:#fff}
+.row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:7px 16px;scroll-margin:90px}
+.row .num{font-weight:650;font-size:17px}
+.l0 .nm{font-weight:700}.l2 .nm{padding-left:16px}
+.row small{color:var(--mut)}
+.row.cur{background:var(--sel);box-shadow:inset 5px 0 0 var(--deck2)}
+.vet{font-size:13px;color:var(--mut);margin-left:6px}
+.pad{padding:18px 16px 40px;max-width:900px}
+.pad h1{font-size:30px;line-height:1.1;margin:0 0 4px}.pad h2{font-size:20px;margin:28px 0 8px}
+.mut{color:var(--mut)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:18px 0;border-radius:12px;overflow:hidden}
+.sum div{padding:12px 16px;font-weight:600}.sum b{display:block;font-size:44px;line-height:1}
+.ov{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,38%) 64px;gap:4px 12px;align-items:center;font-size:15px}
+.ov i{display:flex;height:16px;border-radius:4px;overflow:hidden}.ov i span{display:block}
+.ov .num{text-align:right}
+.res{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-radius:0;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.pri{background:var(--deck);color:#fff;font-weight:650}
+.del{color:var(--s);background:none}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.item>button:first-child{flex:1 1 220px;text-align:left}
+.hin{background:var(--sel);border-radius:10px;padding:12px 14px;font-weight:600}
+.fund{max-height:32vh;overflow:auto}.fund label.only{display:flex;white-space:normal;font-weight:400;margin:4px 0;min-height:36px}.fund .only input{margin:0;flex:none;width:22px}
+dialog{max-height:92dvh;overflow:auto;border:0;border-radius:16px;padding:22px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(6,25,32,.6)}
+dialog h2{margin:0 0 12px;font-size:24px}dialog label{display:block;margin:10px 0 0;font-weight:600;font-size:15px}
+dialog label input,dialog label select,dialog label textarea{margin-top:4px;font-weight:400;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dt{font-weight:650;margin-top:8px}dd{margin:0;color:var(--mut)}
+@media(max-width:860px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #main{height:auto;padding-top:0}
+ #deck{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;max-height:64dvh;align-content:start}
+ #backP,.pat,#msg{grid-column:1/-1}#disp{grid-row:span 3}
+ #say{height:46px}
+}
+@media(max-width:600px){
+ #deck{display:flex;gap:8px;padding-inline:14px}
+ #disp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center}
+ #dNum{font-size:52px;grid-row:span 2}#dName{font-size:16px;min-height:0;margin:0}#dState{margin:0}
+ .marks .big{min-height:46px}#deck #mic{min-height:48px;font-size:17px}
+ .sub button,.step button{min-height:40px}nav{padding-inline:6px}nav button{padding:8px 7px;font-size:15px}
+ .bar{grid-template-columns:1fr 1fr;padding:8px 14px}.bar #q,.ticks{grid-column:1/-1}
+ .sum b{font-size:32px}.sum div{padding:10px;font-size:14px}
+}
+@media print{
+ :root{--bg:#fff!important;--ink:#000!important}
+ html,body,#app,#main,.view{height:auto!important;overflow:visible!important;display:block!important}
+ #deck,nav,.bar,#list,.acts,.noprint,dialog,#pats,#daten{display:none!important}
+ .schwach,.stark,.ohne,.offen,.ov i span{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .res{break-inside:avoid;padding:5px 0;min-height:0}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="deck">
+  <button id="backP" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Patientenverwaltung</button>
+  <div class="pat">
+    <button id="patBtn"><b id="pName">Ohne Patient</b><span id="pSub"></span></button>
+    <button id="newBtn">Neuer Test</button>
+  </div>
+  <div id="disp" aria-live="polite">
+    <div id="dNum" class="num">--.--</div>
+    <div id="dName">Nummer diktieren oder in der Liste antippen</div>
+    <div id="dState"></div>
+  </div>
+  <div class="marks">
+    <button class="big schwach" data-m="schwach">Schwach</button>
+    <button class="big stark" data-m="stark">Stark</button>
+  </div>
+  <div class="step">
+    <button id="zurBtn">Zurück</button>
+    <button id="vorBtn">Weiter</button>
+  </div>
+  <div class="sub">
+    <button data-m="ohne">Ohne Befund</button>
+    <button id="noteBtn">Notiz</button>
+    <button id="undoBtn">Rückgängig</button>
+  </div>
+  <button id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">Spracheingabe starten</span></button>
+  <div>
+    <textarea id="say" aria-label="Diktierfeld" placeholder="Diktierfeld, z. B. 22 Punkt 13 stark" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div id="heard"></div>
+  </div>
+  <div id="msg" role="status">Sagen Sie zum Beispiel „22 Punkt 13, stark“.</div>
+</aside>
+<div id="main">
+  <nav role="tablist">
+    <button role="tab" data-v="test" aria-selected="true">Programme</button>
+    <button role="tab" data-v="ausw" aria-selected="false">Auswertung</button>
+    <button role="tab" data-v="pats" aria-selected="false">Patienten</button>
+    <button role="tab" data-v="daten" aria-selected="false">Daten</button>
+    <button id="helpBtn" style="margin-left:auto">Hilfe</button>
+  </nav>
+  <div class="bar" id="bar">
+    <select id="ber" aria-label="Programme für"></select>
+    <select id="seq" aria-label="Testabfolge"></select>
+    <input id="q" type="search" placeholder="Nummer oder Name" aria-label="Programme suchen">
+    <div class="ticks"><label class="only" id="mitHL"><input type="checkbox" id="mitH" checked>Humanprogramme zeigen</label>
+    <label class="only"><input type="checkbox" id="only">Nur getestete</label></div>
+  </div>
+  <div class="view" id="list"></div>
+  <div class="view" id="ausw" hidden></div>
+  <div class="view" id="pats" hidden></div>
+  <div class="view" id="daten" hidden></div>
+</div>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+/* Sprachauswertung: macht aus gesprochenem Text eine Liste von Schritten.
+   Bewusst ohne Zugriff auf die Oberfläche, damit sie sich einzeln testen und übernehmen lässt. */
+const Sprache = (() => {
+  const E = {null:0,eins:1,zwei:2,zwo:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,dreizehn:13,vierzehn:14,fünfzehn:15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19};
+  const Z = {zwanzig:20,dreißig:30,dreissig:30,vierzig:40,fünfzig:50,sechzig:60,siebzig:70,achtzig:80,neunzig:90};
+  const U = {ein:1,zwei:2,zwo:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9};
+  const MON = {januar:'01',februar:'02',märz:'03',april:'04',mai:'05',juni:'06',juli:'07',august:'08',september:'09',oktober:'10',november:'11',dezember:'12'};
+  const WORDS = {};
+  for (const k in E) WORDS[k] = String(E[k]);
+  for (const z in Z) { WORDS[z] = String(Z[z]); for (const u in U) WORDS[u+'und'+z] = String(Z[z]+U[u]); }
+  WORDS.nullnull = WORDS.doppelnull = '00';
+  for (const u in U) WORDS['null'+(u==='ein'?'eins':u)] = '0'+U[u];
+  const SEP = /^(\.|,|:|\/|-|€|punkt|punkte|komma|uhr|euro)$/;
+  const STRONG = /^(stark(e|er|es|en|em)?|starck|start|sark)$/;
+  const WEAK = /^(schwach(e|er|es|en|em)?|schach|schwache?n?|schwarz|wach)$/;
+  const FOUND = /^(disharmonien?|dysharmonien?|disharmonisch|gefunden|ja|positiv|auffällig)$/;
+  const NONE = /^(kein(e|en|er)?|nichts|nein|ohne|neutral|unauffällig|harmonisch|negativ|normal)$/;
+
+  function tokens(s) {
+    s = s.toLowerCase()
+      .replace(/\b(dis|dys|this|diese?|die)\s+harmonie/g, 'disharmonie')
+      .replace(/in ordnung/g, 'neutral')
+      .replace(new RegExp('(ein|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun)\\s+und\\s+('+Object.keys(Z).join('|')+')','g'), '$1und$2');
+    const out = [];
+    for (const t of s.match(/\d+|[a-zäöüß]+|[.,:\/€-]/g) || []) {
+      const p = out[out.length-1];
+      if (WORDS[t] !== undefined) out.push({d: WORDS[t]});
+      else if (/^\d+$/.test(t)) out.push({d: t});
+      else if (MON[t] && p && (p.d || p.sep)) { if (!p.sep) out.push({sep:1}); out.push({d: MON[t]}); }
+      else if (SEP.test(t)) out.push({sep:1, uhr: t==='uhr'});
+      else out.push({w: t});
+    }
+    return out;
+  }
+
+  /* Zahlengruppe -> Liste aus {c:'2213'} | {opt:['2201','2210']} | {bare:'22'} */
+  function codes(g, has) {
+    const out = []; let i = 0;
+    const skip = () => { while (i < g.length && g[i].sep) i++; };
+    const D = k => g[k] && g[k].d;
+    skip();
+    while (i < g.length) {
+      let a = D(i);
+      if (a.length > 4) { // z. B. 22132215 in einem Stück
+        if (a.length % 4 === 0) for (let k = 0; k < a.length; k += 4) out.push({c: a.slice(k, k+4)});
+        else out.push({c: a});
+        i++; skip(); continue;
+      }
+      if (a.length === 4) { out.push({c:a}); i++; skip(); continue; }
+      if (a.length === 3) { out.push({c:'0'+a}); i++; skip(); continue; }
+      let aa;
+      if (a.length === 2) { aa = a; i++; }
+      else {
+        let n = 1; while (D(i+n) && D(i+n).length === 1) n++;       // Folge einzelner Ziffern
+        if (n >= 2 && (a === '0' || n >= 4 || (g[i+n] && (g[i+n].sep || D(i+n)) && n === 2))) { aa = a + D(i+1); i += 2; }
+        else { aa = '0'+a; i++; if (!g[i]) { out.push({bare: aa, einzeln: true}); break; } }
+      }
+      let uhr = false;
+      while (g[i] && g[i].sep) { uhr = uhr || g[i].uhr; i++; }
+      const b = D(i);
+      if (!b) { out.push(uhr ? {c: aa+'00'} : {bare: aa}); break; }
+      if (b.length === 2) { out.push({c: aa+b}); i++; }
+      else if (b.length === 1) {
+        if (D(i+1) && D(i+1).length === 1) { out.push({c: aa+b+D(i+1)}); i += 2; }
+        else {
+          const o = [...new Set(['0'+b, b+'0'])].map(x => aa+x), ok = o.filter(has);
+          out.push(ok.length === 1 ? {c: ok[0]} : ok.length ? {opt: ok} : {c: o[0]}); i++;
+        }
+      } else { out.push({bare: aa}); continue; }
+      // „22.13 Uhr“ oder Satzpunkt am Ende
+      skip();
+    }
+    return out;
+  }
+
+  /* Ergebnis: Schritte {num|opt|bare|status|cmd|notiz|suche} in Sprechreihenfolge */
+  function parse(text, has) {
+    const steps = []; let note = null;
+    const m = text.match(/^([\s\S]*?)\b(notiz|bemerkung|anmerkung)\b[:,.]?\s*([\s\S]*)$/i);
+    if (m) { text = m[1]; note = m[3].trim(); }
+    const f = text.match(/^([\s\S]*?)\b(suche|such|finde)\b\s*([\s\S]*)$/i);
+    let such = null; if (f) { text = f[1]; such = f[3].replace(/[.?!]+$/,'').trim(); }
+    const t = tokens(text);
+    let st = null, neg = false, unklar = false, lastW = [];
+    const flush = () => { if (unklar && !st) steps.push({unklar:1}); else if (st) steps.push({status: st}); st = null; neg = false; unklar = false; };
+    for (let i = 0; i < t.length; i++) {
+      const x = t[i];
+      if (x.d) {
+        const g = []; while (i < t.length && (t[i].d || t[i].sep)) g.push(t[i++]); i--;
+        const cs = codes(g, has);
+        if (t[i+1] && t[i+1].w === 'gesamt' && cs.length && cs[cs.length-1].bare) cs[cs.length-1] = {c: cs[cs.length-1].bare+'00'};
+        const vor = st && lastW.slice(-2).some(w => /^(bei|auf|an|für)$/.test(w)) ? st : null; // „starke Disharmonie bei 22.13“
+        if (vor) { st = null; neg = false; } else flush();
+        for (const c of cs) steps.push(c.c ? {num: c.c} : c.opt ? {opt: c.opt} : {bare: c.bare, einzeln: c.einzeln});
+        st = vor; lastW = [];
+        continue;
+      }
+      if (!x.w) continue;
+      const w = x.w; lastW.push(w);
+      if (/^(nicht|kaum)$/.test(w)) { neg = true; continue; }
+      if (STRONG.test(w) || WEAK.test(w)) {
+        if (neg) { st = null; unklar = true; neg = false; }            // „nicht stark“: lieber nachfragen
+        else { st = STRONG.test(w) ? 'stark' : 'schwach'; unklar = false; }
+      } else if (NONE.test(w)) { st = 'ohne'; neg = /^kein/.test(w) || w === 'ohne'; }
+      else if (FOUND.test(w)) { if (neg) { st = 'ohne'; neg = false; unklar = false; } else if (!st) st = 'offen'; }
+      else if (/^(weiter|weiters|nächste|nächster|nächstes|nächsten)$/.test(w)) { flush(); steps.push({cmd:'weiter'}); }
+      else if (/^(zurück|vorherige|vorheriger|vorheriges|vorherigen|vorige|voriger|voriges|vorigen)$/.test(w)) { flush(); steps.push({cmd:'zurück'}); }
+      else if (/^(löschen|lösche|streichen|entfernen)$/.test(w)) { flush(); steps.push({cmd:'löschen'}); }
+      else if (/^(rückgängig|undo)$/.test(w)) { flush(); steps.push({cmd:'rückgängig'}); }
+      else if (w === 'auswertung') { flush(); steps.push({cmd:'auswertung'}); }
+    }
+    flush();
+    if (note) steps.push({notiz: note});
+    if (such !== null) steps.push({suche: such});
+    return steps;
+  }
+  return {parse};
+})();
+if (typeof module !== 'undefined') module.exports = Sprache;
+</script>
+<script>
+/* Kleiner PDF-Schreiber ohne Fremdbibliothek: A4, Helvetica, Text und Farbflächen. Maße in Punkt, y von oben. */
+const PdfSchreiber = () => {
+  const B = 595.28, H = 841.89, pages = []; let out;
+  const WIN = {'€':128,'‚':130,'„':132,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151};
+  const bytes = s => [...String(s).normalize('NFC')].map(ch => {
+    const c = ch.codePointAt(0); if (WIN[ch]) return String.fromCharCode(WIN[ch]);
+    if (c >= 32 && c < 127 || c > 160 && c < 256 && c !== 173) return ch;
+    if (c === 160 || c === 9 || c === 10) return ' '; if (c < 32 || c === 173 || c >= 0x200b && c <= 0x200f) return '';
+    const n = ch.normalize('NFD').charAt(0); return n !== ch && n.charCodeAt(0) < 127 ? n : '?';
+  }).join('');
+  const lit = s => '(' + bytes(s).replace(/[\\()]/g, '\\$&') + ')';
+  const rgb = h => [1,3,5].map(i => (parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ');
+  const ctx = document.createElement('canvas').getContext('2d');
+  const width = (s, size, bold) => { ctx.font = (bold ? 'bold ' : '') + '100px Helvetica, Arial, sans-serif'; return ctx.measureText(s).width * size / 100; };
+  const wrap = (s, w, size, bold) => {
+    const res = [];
+    for (const absatz of String(s).split('\n')) {
+      let z = '';
+      for (let wort of absatz.split(/\s+/)) {
+        while (width(wort, size, bold) > w) { let k = wort.length - 1; while (k > 1 && width(wort.slice(0,k), size, bold) > w) k--; if (z) { res.push(z); z = ''; } res.push(wort.slice(0,k)); wort = wort.slice(k); }
+        const neu = z ? z + ' ' + wort : wort; if (width(neu, size, bold) > w) { res.push(z); z = wort; } else z = neu;
+      }
+      res.push(z);
+    }
+    return res;
+  };
+  return {
+    B, H, width, wrap, seite: () => pages.push(out = []), auf: i => { out = pages[i]; }, anzahl: () => pages.length,
+    rect: (x, y, w, h, f) => out.push(`${rgb(f)} rg ${x.toFixed(2)} ${(H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`),
+    text(s, x, y, size, o = {}) { if (o.rechts) x -= width(s, size, o.fett); if (o.mitte) x -= width(s, size, o.fett) / 2;
+      out.push(`BT /F${o.fett ? 2 : 1} ${size} Tf ${rgb(o.farbe || '#122a33')} rg ${x.toFixed(2)} ${(H-y).toFixed(2)} Td ${lit(s)} Tj ET`); },
+    fertig(titel) {
+      const o = [], n = pages.length;
+      o[1] = '<< /Type /Catalog /Pages 2 0 R /Lang (de-DE) >>';
+      o[2] = `<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${6+i*2} 0 R`).join(' ')}] >>`;
+      o[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+      o[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+      o[5] = `<< /Title ${lit(titel)} /Producer (Bioresonanz-Test) >>`;
+      pages.forEach((p, i) => { const s = p.join('\n');
+        o[6+i*2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${B} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7+i*2} 0 R >>`;
+        o[7+i*2] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`; });
+      let d = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const pos = [];
+      for (let i = 1; i < o.length; i++) { pos[i] = d.length; d += `${i} 0 obj\n${o[i]}\nendobj\n`; }
+      const x = d.length; d += `xref\n0 ${o.length}\n0000000000 65535 f \n` + pos.slice(1).map(p => String(p).padStart(10,'0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${o.length} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${x}\n%%EOF`;
+      return Uint8Array.from(d, c => c.charCodeAt(0));
+    }
+  };
+};
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fmt = c => c.slice(0,2) + '.' + c.slice(2);
+const inArtifact = !!window.claude;
+/* Als Modul der Praxis-App: Patienten und Praxisdaten werden dort nur gelesen, Tests liegen in einer eigenen Datenbank. */
+const MODUL = !!window.BIO_MODUL, PROBE = /probekopie/i.test(location.pathname) ? '_probe' : '';
+const PRAXIS = (() => { if (!MODUL) return null; try { return JSON.parse(localStorage.getItem('tierheilpraxis_daten_v1' + PROBE)) || {}; } catch { return {}; } })();
+const LABEL = {schwach:'schwach', stark:'stark', ohne:'ohne Befund', offen:'Stärke offen'};
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+const datum = t => new Date(t).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+const zeit = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+
+/* ---------- Programme und Testabfolgen ---------- */
+/* Die App enthält selbst keine Programme. Sie kommen aus einer Datei („Daten“, „Datei einlesen“) und liegen dann nur auf diesem Gerät. */
+let sortiert = null;
+const PROG = new Map(); let SEQ = [];
+/* Bereich einer Nummer: basis = für Mensch und Tier gleich, vet = alle Tierarten, sonst Tierart oder human */
+const bereichVon = c => (PROG.get(c) || {}).b || 'human';
+function katalogLaden() {
+  const k = meta.katalog; PROG.clear(); sortiert = null;
+  if (k) for (const [c, n, b, a, l, h] of k.programme) PROG.set(c, {n, b, s:a, l, h});
+  SEQ = k ? k.abfolgen.map(([id, art, c, n, vet, l]) => ({id, g:art, c, n, vet, l:l.match(/\d{4}/g) || []})) : [];
+  SEQ = [...(meta.abfolgen || []).map(a => ({id:a.id, g:EIGEN, c:'', n:a.name, l:a.nummern})), ...SEQ];
+  for (const c in meta.eigene || {}) if (!has(c)) addOwn(c, meta.eigene[c]);
+}
+const EIGEN = 'Eigene Abfolge';
+/* Prüft und übernimmt eine Programmdatei: ersetzen = ganze Liste, sonst ergänzen und gleiche Nummern aktualisieren */
+function katalogEinlesen(o) {
+  const S = x => String(x ?? ''), B = ['basis','vet','pferd','hund','katze','human'];
+  const P = (Array.isArray(o.programme) ? o.programme : []).filter(x => Array.isArray(x) && /^\d{4}$/.test(x[0])).map(x => [x[0], S(x[1]), B.includes(x[2]) ? x[2] : 'human', S(x[3]) || 'Weitere', [0,1,2].includes(x[4]) ? x[4] : 1, S(x[5])]);
+  const A = (Array.isArray(o.abfolgen) ? o.abfolgen : []).filter(x => Array.isArray(x) && /^[\w-]+$/.test(x[0]) && /^(\d{4})+$/.test(x[5])).map(x => [x[0], S(x[1]), /^\d{4}$/.test(x[2]) ? x[2] : '', S(x[3]), x[4] ? 1 : 0, x[5]]);
+  if (!P.length && !A.length) throw new Error('leer');
+  const alt = meta.katalog, neu = o.ersetzen || !alt, misch = (a, b) => [...new Map([...a, ...b].map(x => [x[0], x])).values()];
+  const vorher = new Set(neu && !alt ? [] : alt.programme.map(x => x[0]));
+  const k = neu ? {programme:P, abfolgen:A, quellen:[]} : {programme:misch(alt.programme, P), abfolgen:misch(alt.abfolgen, A), quellen:alt.quellen || []};
+  k.programme.sort((a, b) => a[0] < b[0] ? -1 : 1); k.stand = S(o.stand); k.name = S(neu ? o.name : alt.name);
+  k.quellen = [...new Set([...k.quellen, ...(Array.isArray(o.quellen) ? o.quellen.map(S) : [])])];
+  setMeta('katalog', k); katalogLaden(); return {neu:P.filter(x => !vorher.has(x[0])).length, gesamt:PROG.size};
+}
+const ARTEN = {pferd:'Pferd', hund:'Hund', katze:'Katze'};
+const BER = {hund:'Tier: Hund', katze:'Tier: Katze', pferd:'Tier: Pferd', tier:'Tier: alle Tierarten', human:'Mensch'};
+const berOpts = () => Object.entries(BER).map(([k,n]) => `<option value="${k}">${n}</option>`).join('');
+const tierart = s => { s = (s || '').toLowerCase(); return /pferd|pony|stute|wallach|hengst|fohlen|esel/.test(s) ? 'pferd' : /hund|hündin|rüde|welpe/.test(s) ? 'hund' : /katze|kater|kitten/.test(s) ? 'katze' : /mensch|human/.test(s) ? 'human' : s ? 'tier' : ''; };
+const passt = c => { const b = bereichVon(c), t = T.bereich; return b === 'basis' || (t === 'human' ? b === 'human' : b !== 'human' && (t === 'tier' || b === 'vet' || b === t)); };
+const gkey = c => (PROG.get(c) || {}).s || 'Weitere';
+const gtitel = g => g;
+const nachNummer = (gs, l) => { const o = [...new Set([...l].sort().map(gkey))]; return gs.sort((a, b) => o.indexOf(a) - o.indexOf(b)); };
+const has = c => PROG.has(c);
+
+/* ---------- Speicher: IndexedDB auf diesem Gerät ---------- */
+let db = null; const patients = new Map(), tests = new Map(); let meta = {};
+const openDB = () => new Promise((ok, no) => {
+  const r = indexedDB.open(MODUL ? 'tierheilpraxis_bioresonanz' + PROBE : 'rah-test', 1);
+  r.onupgradeneeded = () => { for (const s of ['patienten','tests','meta']) r.result.createObjectStore(s, {keyPath:'id'}); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const readAll = s => new Promise((ok, no) => { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const speicherFehler = () => say('Speichern auf diesem Gerät klappt gerade nicht. Bitte unter „Daten“ eine Sicherung erstellen.', true);
+let schreibt = Promise.resolve();
+function put(s, o) { if (!db || MODUL && s === 'patienten') return; try { const t = db.transaction(s, 'readwrite'); t.objectStore(s).put(o); schreibt = new Promise(ok => { t.addEventListener('complete', ok); t.addEventListener('abort', ok); }); t.onerror = t.onabort = speicherFehler; } catch { speicherFehler(); } }
+function del(s, id) { if (!db) return; try { db.transaction(s, 'readwrite').objectStore(s).delete(id); } catch { speicherFehler(); } }
+const setMeta = (k, v) => { meta[k] = v; put('meta', {id:k, wert:v}); };
+
+/* ---------- Zustand ---------- */
+const neu = (patientId = null, abfolge = '', bereich = meta.bereich || 'tier') => ({id:uid(), patientId, datum:Date.now(), geaendert:Date.now(), abfolge, bereich, eintraege:{}, bemerkung:''});
+let T = neu(), cur = null, pend = null, amb = null, undo = [], journal = null;
+const pat = t => patients.get(t.patientId);
+const addOwn = (c, n) => { { const vor = [...PROG.keys()].filter(k => k < c).sort().pop(); const v = vor && vor.slice(0,2) === c.slice(0,2) ? PROG.get(vor) : null; PROG.set(c, {l:1, n, own:true, h:'', b:v ? v.b : 'basis', s:v ? v.s : c.slice(0,2) + ' Eigene Programme'}); } sortiert = null; };
+const alle = () => sortiert ||= [...PROG.keys()].sort();
+
+function speichern() {
+  T.geaendert = Date.now();
+  for (const c in T.eintraege) if (has(c)) T.eintraege[c].programm = PROG.get(c).n;
+  if (Object.keys(T.eintraege).length || tests.has(T.id)) { tests.set(T.id, T); put('tests', T); setMeta('aktiv', T.id); }
+}
+function setE(c, e, merken = true) {
+  const alt = T.eintraege[c];
+  if (journal) journal.push([c, alt]);
+  if (merken) undo.push([c, alt]);
+  if (e) T.eintraege[c] = e; else delete T.eintraege[c];
+  speichern(); zeile(c);
+}
+function mark(c, s) { const a = T.eintraege[c] || {}; setE(c, {...a, befund:s, zeit:Date.now()}); say(`${fmt(c)} ${PROG.get(c).n}: ${LABEL[s]}` + (s === 'offen' ? '. Schwach oder stark?' : '') + (fremd(c) && '.' + fremd(c)), !!fremd(c)); }
+const fremd = c => { const b = bereichVon(c); return T.bereich !== 'tier' && (ARTEN[b] || b === 'vet') && !passt(c) ? ` Achtung: Programm für ${ARTEN[b] || 'Tiere'}, eingestellt ist ${BER[T.bereich].replace('Tier: ', '')}.` : ''; };
+function rueck() { const u = undo.pop(); if (!u) return say('Es gibt nichts rückgängig zu machen.'); setE(u[0], u[1], false); go(u[0]); say(`Rückgängig: ${fmt(u[0])}`); }
+
+/* ---------- Anzeige ---------- */
+function say(html, warn, roh) { $('msg').className = warn ? 'warn' : ''; if (roh) $('msg').innerHTML = html; else $('msg').textContent = html; }
+const tag = e => e && e.befund ? `<span class="tag ${e.befund}">${LABEL[e.befund]}</span>` : '';
+function deck() {
+  if (cur && $('r' + cur) && teil(cur) !== 'z') anker = cur;
+  const p = cur && PROG.get(cur), e = cur && T.eintraege[cur];
+  $('dNum').textContent = cur ? fmt(cur) : pend ? pend + '.--' : '--.--';
+  $('dName').textContent = p ? p.n : pend ? 'Zweiter Teil der Nummer fehlt noch' : 'Nummer diktieren oder in der Liste antippen';
+  const alt = cur && vorher(T); const v = alt && alt.eintraege[cur];
+  $('dState').innerHTML = (tag(e) || (cur ? 'Noch kein Befund' : '')) + (e && e.notiz ? ' ' + esc(e.notiz) : '') + (v ? ` <span>Zuletzt ${datum(alt.datum)}: ${LABEL[v.befund] || 'Notiz'}</span>` : '');
+  const q = pat(T); $('pName').textContent = q ? q.name : 'Ohne Patient';
+  $('pSub').textContent = q ? [q.art, q.halter && 'Halter: ' + q.halter].filter(Boolean).join(', ') || datum(T.datum) : 'Antippen zum Zuordnen';
+}
+function vorher(t) {
+  if (!t.patientId) return null; let b = null;
+  for (const x of tests.values()) if (x.patientId === t.patientId && x.id !== t.id && x.datum < t.datum && (!b || x.datum > b.datum)) b = x;
+  return b;
+}
+const seq = () => SEQ.find(s => s.id === T.abfolge);
+let grenzeH = 0, grenzeZ = 0, teil = () => '';
+function aktuell() {
+  const s = seq(); 
+  const human = !s && T.bereich !== 'human' && $('mitH').checked;
+  let l = s ? s.l.filter(has) : alle().filter(passt); grenzeH = l.length;
+  if (human) l = [...l, ...alle().filter(c => bereichVon(c) === 'human')];
+  const da = new Set(l); grenzeZ = l.length;
+  l = [...l, ...[...new Set([...Object.keys(T.eintraege), ...(cur ? [cur] : [])])].filter(c => !da.has(c) && has(c)).sort()];
+  const teilH = new Set(l.slice(grenzeH, grenzeZ)), teilZ = new Set(l.slice(grenzeZ)); teil = c => teilZ.has(c) ? 'z' : teilH.has(c) ? 'h' : '';
+  const q = $('q').value.trim().toLowerCase();
+  if (q) { const z = q.replace(/[.,\s]/g, ''); l = l.filter(c => /^\d+$/.test(z) ? c.startsWith(z) : PROG.get(c).n.toLowerCase().includes(q)); }
+  if ($('only').checked) l = l.filter(c => T.eintraege[c]);
+  return l;
+}
+const merk = (c, p) => { const b = bereichVon(c), x = [p.h, p.own && 'eigenes', T.bereich !== 'human' && b === 'human' && 'human', ARTEN[b] && T.bereich !== b && ARTEN[b]].filter(Boolean); return x.length ? `<span class="vet">${esc(x.join(', '))}</span>` : ''; };
+const rowInner = c => { const p = PROG.get(c), e = T.eintraege[c]; return `<span class="num">${fmt(c)}</span><span class="nm">${esc(p.n)}${merk(c, p)}${e && e.notiz ? `<br><small>${esc(e.notiz)}</small>` : ''}</span><span>${tag(e)}</span>`; };
+function liste() {
+  const l = aktuell(), s = seq(); let h = '', g = null, tl = '';
+  if (s) h += `<h2>${esc(s.g)}: ${esc(s.n)} (${s.l.filter(has).length} Programme)</h2>`;
+  for (const c of l) {
+    const x = teil(c);
+    if (x !== tl) { tl = x; g = null; h += `<h3>${x === 'h' ? 'Humanprogramme' : 'Zusätzlich getestet'}</h3>`; }
+    if (!s && gkey(c) !== g) { g = gkey(c); h += `<h2>${esc(gtitel(g))}</h2>`; }
+    h += `<button class="row l${s ? 1 : PROG.get(c).l}${c === cur ? ' cur' : ''}" id="r${c}">${rowInner(c)}</button>`;
+  }
+  if (!PROG.size) h = `<div class="pad"><h1>Noch keine Programme</h1><p>Diese App ist eine leere Hülle. Lesen Sie Ihre Programmdatei oder eine Sicherung ein. Der Inhalt bleibt auf diesem Gerät.</p><div class="acts"><button class="pri" data-datei>Datei einlesen</button></div></div>`;
+  $('list').innerHTML = h || `<div class="pad mut">Hier ist nichts zu zeigen. Suche leeren oder „Nur getestete“ ausschalten.</div>`;
+}
+function zeile(c) {
+  const r = $('r' + c); if (r) r.innerHTML = rowInner(c);
+  else if (!$('ausw').hidden) auswertung(); else if (!$('list').hidden) liste();
+}
+function go(c, scroll = true) {
+  const a = document.querySelector('.row.cur'); if (a) a.classList.remove('cur');
+  cur = c; pend = null; amb = null;
+  let r = $('r' + c);
+  if (!r) { if ($('q').value || $('only').checked) { $('q').value = ''; $('only').checked = false; } liste(); r = $('r' + c); }
+  if (r) { r.classList.add('cur'); if (scroll) r.scrollIntoView({block:'center'}); }
+  deck();
+}
+/* Eine Zeile vor oder zurück, in der Reihenfolge der gezeigten Liste. Nach einem Abstecher zu einer Nummer
+   außerhalb der Liste geht es an der alten Stelle weiter. */
+let anker = null;
+function schritt(d) {
+  const ganz = aktuell(), l = ganz.filter(c => teil(c) !== 'z'); if (!l.length) return say(PROG.size ? 'In der Liste steht kein Programm.' : 'Bitte zuerst die Programmdaten einlesen.', true);
+  const i = l.indexOf(l.includes(cur) ? cur : anker), n = i < 0 ? l[0] : l[i + d];
+  if (!n) return say(d > 0 ? 'Das war das letzte Programm der Liste.' : 'Das ist das erste Programm der Liste.', true);
+  go(n); const e = T.eintraege[n]; say(`${fmt(n)} ${PROG.get(n).n}` + (e ? `, bereits eingetragen: ${LABEL[e.befund] || 'Notiz'}` : ''));
+}
+
+/* ---------- Gesprochenes ausführen ---------- */
+const zurueckspulen = b => { for (const [c, alt] of b.journal.reverse()) { if (alt) T.eintraege[c] = alt; else delete T.eintraege[c]; zeile(c); } undo.length = Math.min(undo.length, b.undo); cur = b.cur; pend = b.pend; amb = b.amb; if (b.journal.length) speichern(); };
+/* Ein „Block“ ist ein Stück Diktat, das die Erkennung nachträglich noch ändern kann.
+   Ändert es sich, wird alles daraus Eingetragene zurückgenommen und neu eingetragen. */
+function block(b, text) {
+  text = text.trim(); if (text === (b.text || '')) return;
+  if (b.journal) zurueckspulen(b);
+  Object.assign(b, {text, journal:[], undo:undo.length, cur, pend, amb});
+  if (!text) return;
+  journal = b.journal;
+  try { ausfuehren(Sprache.parse(text, has)); } finally { journal = null; }
+  if (cur) go(cur); else { const a = document.querySelector('.row.cur'); if (a) a.classList.remove('cur'); deck(); }
+}
+function ausfuehren(st) {
+  if (pend && st[0] && st[0].bare) { const z = st[0].bare, e = st[0].einzeln; const c = [pend + z, ...(e ? [pend + z[1] + '0'] : [])].find(has) || pend + z; st = [{num:c}, ...st.slice(1)]; }
+  for (const x of st) {
+    if (x.num) {
+      pend = null; amb = null;
+      if (has(x.num)) { cur = x.num; const e = T.eintraege[cur]; say(`${fmt(cur)} ${PROG.get(cur).n}` + (e ? `, bereits eingetragen: ${LABEL[e.befund] || 'Notiz'}` : '') + (fremd(cur) && '.' + fremd(cur)), !!fremd(cur)); }
+      else { cur = null; amb = {unbekannt:x.num}; const ok = /^\d{4}$/.test(x.num);
+        say(`${ok ? fmt(x.num) : esc(x.num)} steht nicht in Ihren Programmdaten. Nichts eingetragen.` + (ok ? `<br><button data-own="${x.num}">Als eigenes Programm anlegen</button>` : ''), true, true); }
+    } else if (x.opt) { cur = null; pend = null; amb = {opt:x.opt};
+      say('Welche Nummer war gemeint?<br>' + x.opt.map(c => `<button data-opt="${c}">${fmt(c)} ${esc(PROG.get(c).n)}</button>`).join(''), true, true);
+    } else if (x.bare) { cur = null; amb = null; pend = x.bare; say(`${x.bare} verstanden. Bitte den zweiten Teil nennen, für ${x.bare}.00 „null null“ oder „gesamt“ sagen.`, true);
+    } else if (x.status) {
+      if (cur) mark(cur, x.status);
+      else if (amb && amb.opt) amb.status = x.status;
+      else if (!amb && !pend) say('Bitte zuerst eine Nummer nennen.', true);
+    } else if (x.unklar) say('Nicht eindeutig, nichts eingetragen. Bitte „schwach“, „stark“ oder „ohne Befund“ sagen.', true);
+    else if (x.notiz) { if (cur) notiz(cur, x.notiz); else say('Für eine Notiz bitte zuerst eine Nummer nennen.', true); }
+    else if (x.suche !== undefined) { zeige('test'); $('q').value = x.suche; $('list').scrollTop = 0; liste(); say(x.suche ? `Suche nach „${x.suche}“` : 'Suche geleert'); }
+    else if (x.cmd === 'weiter') schritt(1);
+    else if (x.cmd === 'zurück') schritt(-1);
+    else if (x.cmd === 'rückgängig') rueck();
+    else if (x.cmd === 'auswertung') zeige('ausw');
+    else if (x.cmd === 'löschen') { if (cur && T.eintraege[cur]) { setE(cur, null); say(`Eintrag ${fmt(cur)} gelöscht`); } }
+  }
+}
+function notiz(c, n) { const a = {...(T.eintraege[c] || {zeit:Date.now()})}; if (n) a.notiz = n; else delete a.notiz; setE(c, a.befund || a.notiz ? a : null); say(n ? `Notiz zu ${fmt(c)} gespeichert` : `Notiz zu ${fmt(c)} entfernt`); deck(); }
+
+/* Diktierfeld: funktioniert mit der Diktierfunktion der iPad-Tastatur und zum Tippen */
+let feld = {}, basis = 0, warte;
+const feldNeu = () => { feld = {}; basis = $('say').value.length; };
+const feldLesen = () => { clearTimeout(warte); const v = $('say').value; if (v.length < basis) { basis = v.length; feld = {}; return; } block(feld, v.slice(basis)); };
+const feldLeer = () => { feldLesen(); $('say').value = ''; basis = 0; feld = {}; };
+$('say').addEventListener('input', () => { clearTimeout(warte); warte = setTimeout(feldLesen, 700); });
+$('say').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); feldLeer(); } });
+$('say').addEventListener('blur', feldLeer);
+
+/* Mikrofon über die Spracherkennung des Browsers */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, an = false, bloecke = {}, sperre = {}, still, wache, lock, kam = false, fehler = 0;
+const micUI = () => { $('mic').classList.toggle('on', an); $('mic').setAttribute('aria-pressed', an); $('micT').textContent = an ? 'Hört zu, antippen zum Beenden' : 'Spracheingabe starten'; };
+const ersatz = 'Tippen Sie stattdessen in das weiße Diktierfeld und diktieren Sie mit der Mikrofontaste der iPad-Tastatur. Die App trägt genauso automatisch ein.';
+function manuell() { feldNeu(); for (const i in bloecke) { sperre[i] = (bloecke[i].roh || '').length; bloecke[i] = {}; } }
+function hoeren() {
+  rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  bloecke = {}; sperre = {}; kam = false; const ich = rec;
+  rec.onresult = ev => {
+    if (ich !== rec) return; kam = true; fehler = 0; clearTimeout(wache);
+    let letzter = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const roh = ev.results[i][0].transcript, b = bloecke[i] ||= {}; b.roh = roh; letzter = roh;
+      const lesen = () => block(b, roh.slice(sperre[i] || 0));
+      clearTimeout(b.t); if (ev.results[i].isFinal) lesen(); else b.t = setTimeout(lesen, 900);
+    }
+    $('heard').textContent = 'Gehört: ' + letzter.slice(-120);
+  };
+  rec.onerror = ev => {
+    if (['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(ev.error)) { an = false; micUI(); say('Die direkte Spracheingabe ist hier nicht verfügbar. ' + ersatz, true); }
+    else if (ev.error !== 'no-speech' && ++fehler > 3) { an = false; micUI(); say('Die Spracherkennung bricht immer wieder ab. ' + ersatz, true); }
+  };
+  rec.onend = () => { if (ich !== rec) return; if (an) setTimeout(() => { if (an && ich === rec) starten(); }, 400); else micUI(); };
+  clearTimeout(wache); wache = setTimeout(() => { if (an && !kam) say('Es kommt noch keine Sprache an. ' + ersatz, true); }, 15000);
+}
+function starten() { try { hoeren(); rec.start(); } catch { an = false; micUI(); say('Die Spracheingabe ließ sich nicht starten. ' + ersatz, true); } }
+$('mic').onclick = async () => {
+  if (!SR) { say('Dieser Browser hat keine direkte Spracheingabe. ' + ersatz, true); $('say').focus(); return; }
+  an = !an; micUI();
+  if (an) { starten(); if (an) say('Ich höre zu. Zum Beispiel „22 Punkt 13, stark“.'); try { lock = await navigator.wakeLock.request('screen'); } catch {} }
+  else { clearTimeout(wache); try { rec.stop(); } catch {} $('heard').textContent = ''; try { lock && lock.release(); } catch {} }
+};
+
+/* ---------- Bedienung von Hand ---------- */
+$('deck').addEventListener('click', e => {
+  const m = e.target.closest('[data-m]'), o = e.target.closest('[data-opt]'), w = e.target.closest('[data-own]');
+  if (m) { manuell(); if (!cur) return say('Bitte zuerst eine Nummer nennen oder antippen.', true); mark(cur, m.dataset.m); deck(); }
+  if (o) { manuell(); const s = amb && amb.status; go(o.dataset.opt); if (s) { mark(cur, s); deck(); } else say(`${fmt(cur)} ${PROG.get(cur).n}`); }
+  if (w) eigenes(w.dataset.own);
+});
+$('vorBtn').onclick = () => { manuell(); schritt(1); };
+$('zurBtn').onclick = () => { manuell(); schritt(-1); };
+$('undoBtn').onclick = () => { manuell(); rueck(); };
+$('noteBtn').onclick = () => { manuell(); if (!cur) return say('Bitte zuerst eine Nummer nennen oder antippen.', true); const c = cur;
+  form(`Notiz zu ${fmt(c)}`, `<label>${esc(PROG.get(c).n)}<textarea id="fN" rows="3">${esc((T.eintraege[c] || {}).notiz)}</textarea></label>`, 'Notiz speichern', () => notiz(c, $('fN').value.trim())); };
+$('list').addEventListener('click', e => { if (e.target.closest('[data-datei]')) return $('file').click(); const r = e.target.closest('.row'); if (r) { manuell(); go(r.id.slice(1), false); say(`${fmt(cur)} ${PROG.get(cur).n}`); } });
+$('q').addEventListener('input', liste); $('only').addEventListener('change', liste);
+$('mitH').addEventListener('change', () => { setMeta('mitHuman', $('mitH').checked); liste(); });
+function setBereich(b) { T.bereich = b; setMeta('bereich', b); if (T.abfolge && !SEQ.some(s => s.id === T.abfolge)) T.abfolge = ''; kopf(); if (tests.has(T.id)) speichern(); }
+function kopf() { T.bereich ||= 'tier'; $('ber').value = T.bereich; $('mitHL').hidden = T.bereich === 'human'; $('seq').innerHTML = seqOpts(T.bereich, T.abfolge); $('seq').value = T.abfolge || ''; }
+$('ber').addEventListener('change', () => { setBereich($('ber').value); liste(); deck(); $('list').scrollTop = 0; });
+$('seq').addEventListener('change', () => { T.abfolge = $('seq').value; if (tests.has(T.id)) speichern(); liste(); $('list').scrollTop = 0; });
+document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => zeige(b.dataset.v));
+function zeige(v) {
+  document.querySelectorAll('nav [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  $('list').hidden = $('bar').hidden = v !== 'test'; $('ausw').hidden = v !== 'ausw'; $('pats').hidden = v !== 'pats'; $('daten').hidden = v !== 'daten';
+  if (v === 'test') { liste(); const r = cur && $('r' + cur); if (r) r.scrollIntoView({block:'center'}); }
+  if (v === 'ausw') auswertung(); if (v === 'pats') verzeichnis(); if (v === 'daten') daten();
+}
+const seqOpts = (b, ist) => '<option value="">Alle Programme</option>' + [...new Set(SEQ.map(s => s.g))].map(g => { const l = SEQ.filter(s => s.g === g && (b !== 'human' || !s.vet || s.id === ist)); return l.length ? `<optgroup label="${esc(g)}">` + l.map(s => `<option value="${esc(s.id)}">${s.c ? fmt(s.c) + ' ' : ''}${esc(s.n)}</option>`).join('') + '</optgroup>' : ''; }).join('');
+
+/* ---------- Dialoge ---------- */
+function form(titel, inhalt, knopf, tun, zweiter) {
+  const d = $('dlg');
+  d.innerHTML = `<form method="dialog"><h2>${esc(titel)}</h2>${inhalt}<div class="acts"><button class="pri" value="ok">${esc(knopf)}</button>${zweiter ? `<button type="button" id="dZ">${esc(zweiter[0])}</button>` : ''}<button type="button" id="dX">${tun ? 'Abbrechen' : 'Schließen'}</button></div></form>`;
+  if (!tun) d.querySelector('.pri').remove();
+  d.querySelector('form').onsubmit = e => { e.preventDefault(); if (tun() !== false) d.close(); };
+  $('dX').onclick = () => d.close(); if (zweiter) $('dZ').onclick = () => { d.close(); zweiter[1](); };
+  if (!d.open) d.showModal();
+}
+const patFelder = p => `<label>Name des Tieres oder Patienten<input id="fP" list="pl" autocomplete="off" value="${esc(p && p.name)}"></label>
+  <datalist id="pl">${[...patients.values()].map(x => `<option value="${esc(x.name)}">${esc(x.halter || '')}</option>`).join('')}</datalist>
+  <div class="two"><label>Tierart<input id="fA" autocomplete="off" value="${esc(p && p.art)}"></label><label>Halter<input id="fH" autocomplete="off" value="${esc(p && p.halter)}"></label></div>`;
+const gleich = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+/* Name bekannt und Halter leer: vorhandenen Patienten nehmen, wenn er eindeutig ist */
+function patLesen() {
+  const name = $('fP').value.trim(), art = $('fA').value.trim(), halter = $('fH').value.trim(); if (!name) return null;
+  const k = [...patients.values()].filter(p => gleich(p.name, name));
+  let p = k.find(x => gleich(x.halter, halter)) || (!halter && k.length === 1 ? k[0] : null);
+  if (!p) { p = {id:uid(), name, art, halter, angelegt:Date.now()}; patients.set(p.id, p); put('patienten', p); }
+  else if (art && art !== p.art) { p.art = art; put('patienten', p); }
+  return p.id;
+}
+const ausfuellen = dann => $('fP').addEventListener('change', () => { const k = [...patients.values()].filter(p => gleich(p.name, $('fP').value)); if (k.length === 1 && !$('fH').value) { $('fA').value = k[0].art || ''; $('fH').value = k[0].halter || ''; if (dann) dann(); } });
+function starteTest(pid, abfolge, bereich) {
+  $('say').value = ''; basis = 0; feld = {}; for (const i in bloecke) clearTimeout(bloecke[i].t); manuell();
+  T = neu(pid, abfolge, bereich); setMeta('bereich', bereich); cur = pend = amb = anker = null; undo = []; $('q').value = ''; $('only').checked = false; kopf();
+  zeige('test'); $('list').scrollTop = 0; deck(); say('Neuer Test. Sagen Sie zum Beispiel „22 Punkt 13, stark“.');
+}
+function neuerTest(p) {
+  const start = p && letzterBereich(p) || meta.bereich || 'tier';
+  if (MODUL && !p) return ohnePatient();
+  if (!PROG.size) { hinweis = 'Bitte zuerst die Programmdaten oder eine Sicherung einlesen.'; return zeige('daten'); }
+  form(MODUL ? 'Neuer Test für ' + p.name : 'Neuer Test', (MODUL ? '' : patFelder(p)) + `<label>Programme für<select id="fB">${berOpts()}</select></label><label>Testabfolge<select id="fS"></select></label>`, 'Test starten', () => starteTest(MODUL ? p.id : patLesen(), $('fS').value, $('fB').value), MODUL && ['Zurück zur Patientenverwaltung', () => { T.patientId = p.id; zurueckZurAkte(); }]);
+  const folgen = () => { const v = $('fS').value; $('fS').innerHTML = seqOpts($('fB').value); $('fS').value = v; if (!$('fS').value) $('fS').value = ''; };
+  $('fB').value = start; folgen(); let selbst = false; $('fB').onchange = () => { selbst = true; folgen(); };
+  if (MODUL) return;
+  const ausArt = () => { const b = tierart($('fA').value); if (b && !selbst) { $('fB').value = b; folgen(); } };
+  $('fA').addEventListener('input', ausArt); ausfuellen(() => { ausArt(); });
+}
+const letzterBereich = p => tierart(p.art) || ([...tests.values()].filter(t => t.patientId === p.id).sort((a,b) => b.datum - a.datum)[0] || {}).bereich;
+$('newBtn').onclick = () => neuerTest(MODUL ? pat(T) : null);
+const ohnePatient = () => form('Bitte einen Patienten öffnen', '<p>Öffnen Sie in der Praxis-App die Akte des Tieres und tippen Sie dort auf „Bioresonanz-Test“.</p><p><a href="index.html#tiere">Zu den Patienten</a></p>', '', null);
+async function zurueckZurAkte() { feldLeer(); if (an) $('mic').click(); await schreibt; location.href = 'index.html#' + (T.patientId ? 'tier-' + T.patientId : 'tiere'); }
+function zuordnen() { form('Patient zuordnen', patFelder(pat(T)), 'Zuordnen', () => { T.patientId = patLesen(); if (tests.has(T.id)) speichern(); deck(); if (!$('ausw').hidden) auswertung(); }); ausfuellen(); }
+$('patBtn').onclick = MODUL ? zurueckZurAkte : zuordnen;
+if (MODUL) { $('backP').hidden = false; $('backP').onclick = zurueckZurAkte; }
+function eigenes(c) { form(`Programm ${fmt(c)} anlegen`, '<label>Bezeichnung laut Gerät<input id="fE" autocomplete="off"></label>', 'Programm anlegen', () => { const n = $('fE').value.trim(); if (!n) return false; addOwn(c, n); setMeta('eigene', {...(meta.eigene || {}), [c]:n}); manuell(); go(c); say(`${fmt(c)} angelegt. Jetzt den Befund nennen.`); }); }
+
+/* ---------- Auswertung ---------- */
+const sortE = (t, s) => Object.keys(t.eintraege).filter(c => t.eintraege[c].befund === s).sort();
+const name = c => PROG.has(c) ? PROG.get(c).n : (T.eintraege[c] || {}).programm || 'Unbekanntes Programm';
+function auswertung() {
+  const t = T, p = pat(t), W = sortE(t,'schwach'), S = sortE(t,'stark'), O = sortE(t,'offen'), N = sortE(t,'ohne'), nur = Object.keys(t.eintraege).filter(c => !t.eintraege[c].befund).sort(), alt = vorher(t);
+  const zl = c => { const e = t.eintraege[c], v = alt && alt.eintraege[c]; return `<button class="res" data-go="${c}"><span class="num">${fmt(c)}</span><span>${esc(name(c))}${PROG.has(c) ? merk(c, PROG.get(c)) : ''}${e.notiz ? `<br><span class="mut">${esc(e.notiz)}</span>` : ''}${v && v.befund ? `<br><span class="mut">Zuletzt: ${LABEL[v.befund]}</span>` : ''}</span>${tag(e)}</button>`; };
+  const teil = (h, l) => l.length ? `<h2>${h} (${l.length})</h2>${l.map(zl).join('')}` : '';
+  const G = {}; for (const c of [...S, ...W].sort()) { const g = gkey(c); (G[g] ||= {stark:0, schwach:0})[t.eintraege[c].befund]++; }
+  const max = Math.max(1, ...Object.values(G).map(g => g.stark + g.schwach));
+  const weg = alt ? Object.keys(alt.eintraege).filter(c => ['schwach','stark'].includes(alt.eintraege[c].befund) && t.eintraege[c] && t.eintraege[c].befund === 'ohne').sort() : [];
+  const offenAlt = alt ? Object.keys(alt.eintraege).filter(c => ['schwach','stark'].includes(alt.eintraege[c].befund) && !t.eintraege[c]).sort() : [];
+  $('ausw').innerHTML = `<div class="pad"><h1>${esc(p ? p.name : 'Test ohne Patient')}</h1>
+  <div class="mut">${esc([p && p.art, p && p.halter && 'Halter: ' + p.halter, datum(t.datum) + ', ' + zeit(t.datum) + ' Uhr', 'Programme: ' + (BER[t.bereich] || BER.tier).replace('Tier: ', ''), seq() ? seq().n : ''].filter(Boolean).join(', '))}</div>
+  <div class="sum"><div class="stark"><b class="num">${S.length}</b>stark</div><div class="schwach"><b class="num">${W.length}</b>schwach</div><div class="ohne"><b class="num">${N.length}</b>ohne Befund</div></div>
+  <div class="acts">${p ? '' : '<button class="pri" id="aP">Patient zuordnen</button>'}<button class="pri" id="aJ">Als PDF speichern</button>${MODUL ? '<button id="aZ">Zurück zur Patientenverwaltung</button>' : ''}${inArtifact ? '' : '<button id="aD">Drucken</button>'}<button id="aK">Als Text kopieren</button>${MODUL ? '' : '<button id="aBk">Briefkopf</button>'}</div><p id="aM" class="mut noprint" role="status" hidden></p>
+  ${Object.keys(G).length ? `<h2>Übersicht nach Bereichen</h2><div class="ov">${nachNummer(Object.keys(G), [...S, ...W]).map(g => `<span>${esc(gtitel(g))}</span><i><span class="stark" style="width:${G[g].stark/max*100}%"></span><span class="schwach" style="width:${G[g].schwach/max*100}%"></span></i><span class="num">${G[g].stark + G[g].schwach}</span>`).join('')}</div>` : '<p>Noch keine Disharmonien eingetragen.</p>'}
+  ${teil('Starke Disharmonien', S)}${teil('Schwache Disharmonien', W)}${teil('Disharmonie gefunden, Stärke offen', O)}
+  ${alt ? `<h2>Vergleich mit dem Test vom ${datum(alt.datum)}</h2><p>${weg.length ? 'Damals auffällig, heute ohne Befund: ' + weg.map(c => fmt(c) + ' ' + esc(name(c))).join('; ') + '.' : 'Kein früher auffälliges Programm wurde heute ohne Befund getestet.'}</p>${offenAlt.length ? `<p>Damals auffällig, heute nicht getestet: ${offenAlt.map(c => fmt(c) + ' ' + esc(name(c))).join('; ')}.</p>` : ''}` : ''}
+  ${teil('Nur Notiz', nur)}${N.length ? `<h2>Ohne Befund getestet (${N.length})</h2><p>${N.map(c => fmt(c) + ' ' + esc(name(c))).join('; ')}</p>` : ''}
+  <label class="noprint"><h2>Bemerkung zum Test</h2><textarea id="aB" rows="3">${esc(t.bemerkung)}</textarea></label>
+  <p class="mut">Dokumentation einer energetischen Testung. Sie ersetzt keine tierärztliche oder ärztliche Diagnose.</p></div>`;
+  if ($('aP')) $('aP').onclick = zuordnen; if ($('aD')) $('aD').onclick = () => drucken(t);
+  if ($('aBk')) $('aBk').onclick = briefkopf; if ($('aZ')) $('aZ').onclick = zurueckZurAkte;
+  $('aK').onclick = async () => { const x = alsText(t); try { await navigator.clipboard.writeText(x); $('aK').textContent = 'Kopiert'; } catch { form('Text der Auswertung', `<textarea rows="14" readonly>${esc(x)}</textarea>`, '', null); } };
+  $('aJ').onclick = () => pdfAusgeben(t);
+  $('aB').onchange = () => { t.bemerkung = $('aB').value.trim(); if (!tests.has(t.id) && t.bemerkung) tests.set(t.id, t); speichern(); };
+}
+$('ausw').addEventListener('click', e => { const r = e.target.closest('[data-go]'); if (r) { manuell(); zeige('test'); go(r.dataset.go); } });
+const merker = x => { const m = $('aM'); if (m) { m.textContent = x; m.hidden = !x; } };
+const tablet = () => navigator.maxTouchPoints > 1 && /iPad|iPhone|Macintosh|Android/.test(navigator.userAgent);
+/* Auf iPad und iPhone öffnet sich das Teilen-Menü mit der PDF. Dort gibt es „In Dateien sichern“ und „Drucken“. */
+async function pdfAusgeben(t, druck) {
+  const datei = 'Auswertung_' + dateiname(pat(t)) + '_' + isoTag(t.datum) + '.pdf', f = new File([pdfAuswertung(t)], datei, {type:'application/pdf'});
+  merker('');
+  try {
+    if (inArtifact) { const d = await window.claude.use('downloads'); if (!d) throw 0; await d.save({filename:datei, data:f}); return; }
+    if (tablet() && navigator.canShare && navigator.canShare({files:[f]})) { merker(druck ? 'Im Teilen-Menü nach unten wischen und „Drucken“ wählen.' : 'Im Teilen-Menü „In Dateien sichern“ wählen.'); await navigator.share({files:[f]}); merker(''); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = datei; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); merker('PDF gespeichert: ' + datei);
+  } catch (e) {
+    merker(''); if (e && (e.name === 'AbortError' || e.code === 'declined')) return;
+    if (inArtifact) return merker('Die PDF konnte hier nicht gespeichert werden.');
+    const u = URL.createObjectURL(f); form('PDF öffnen', `<p>Das Teilen-Menü ließ sich nicht öffnen. Öffnen Sie die PDF und tippen Sie dort auf Teilen, um sie zu drucken oder zu sichern.</p><p><a href="${u}" target="_blank" download="${esc(datei)}">${esc(datei)}</a></p>`, '', null);
+  }
+}
+const drucken = t => tablet() ? pdfAusgeben(t, true) : window.print();
+function briefkopf() { const b = meta.briefkopf || {}; form('Briefkopf der Auswertung', `<label>Name der Praxis<input id="fBn" autocomplete="off" value="${esc(b.name)}"></label><label>Anschrift, Telefon, Webseite<textarea id="fBt" rows="3">${esc(b.text)}</textarea></label>`, 'Briefkopf speichern', () => { setMeta('briefkopf', {name:$('fBn').value.trim(), text:$('fBt').value.trim()}); merker('Briefkopf gespeichert. Er erscheint oben auf jeder PDF.'); }); }
+
+function praxisKopf() { const e = PRAXIS.einstellungen || {}; return {name:e.praxisName || e.inhaber || '', text:[[e.strasse, e.plzOrt].filter(Boolean).join(', '), e.telefon && 'Tel. ' + e.telefon, e.email, e.web].filter(Boolean).join('\n')}; }
+function pdfAuswertung(t) {
+  const d = PdfSchreiber(), p = pat(t), L = 45, R = d.B - 45, W = R - L, UNTEN = d.H - 58, bk = MODUL ? praxisKopf() : meta.briefkopf || {};
+  const F = {stark:['#d1274b','#ffffff'], schwach:['#ffc93c','#3d2c00'], offen:['#8a5cd1','#ffffff'], ohne:['#cfe0e4','#16343f']}, G = '#54707a', T1 = MODUL ? '#17507f' : '#0f3d4c', LIN = '#dbe5e8';
+  const S = sortE(t,'stark'), Sw = sortE(t,'schwach'), O = sortE(t,'offen'), N = sortE(t,'ohne'), nur = Object.keys(t.eintraege).filter(c => !t.eintraege[c].befund).sort(), alt = vorher(t);
+  const wer = p ? p.name : 'Ohne Patient', ber = (BER[t.bereich] || BER.tier).replace('Tier: ', '');
+  let y;
+  const neu = () => { d.seite(); if (d.anzahl() > 1) { d.text(wer, L, 40, 9, {fett:1, farbe:T1}); d.text('Test vom ' + datum(t.datum), R, 40, 9, {rechts:1, farbe:G}); d.rect(L, 47, W, .8, LIN); y = 66; } };
+  const platz = h => { if (y + h > UNTEN) { neu(); return true; } return false; };
+  const titel = (x, rest = 40) => { y += 14; platz(24 + rest); d.text(x, L, y + 13, 14, {fett:1, farbe:T1}); y += 24; };
+  const absatz = (x, size = 10, o = {}) => { for (const z of d.wrap(x, W, size, o.fett)) { platz(size * 1.4); d.text(z, L, y + size, size, o); y += size * 1.4; } };
+  neu();
+  // Briefkopf
+  const bz = bk.text ? bk.text.split('\n').flatMap(z => d.wrap(z, W / 2 - 10, 8.5)) : [], kopfH = 88;
+  d.rect(0, 0, d.B, kopfH, T1);
+  d.text('Bioresonanz-Test', L, 42, 22, {fett:1, farbe:'#ffffff'}); d.text('Auswertung', L, 60, 10.5, {farbe:'#b9d3da'});
+  let by = 30; if (bk.name) { d.text(bk.name, R, by, 11, {fett:1, rechts:1, farbe:'#ffffff'}); by += 13; }
+  for (const z of bz.slice(0, 4)) { d.text(z, R, by, 8.5, {rechts:1, farbe:'#b9d3da'}); by += 11; }
+  // Patient
+  y = kopfH + 34; for (const z of d.wrap(wer, W, 20, 1)) { d.text(z, L, y, 20, {fett:1}); y += 24; } y -= 8;
+  absatz([p && p.art, p && p.halter && 'Halter: ' + p.halter].filter(Boolean).join(', ') || ' ', 10.5);
+  absatz(['Getestet am ' + datum(t.datum) + ' um ' + zeit(t.datum) + ' Uhr', 'Programme: ' + ber].join('. ') + (SEQ.find(s => s.id === t.abfolge) ? '. Testabfolge: ' + SEQ.find(s => s.id === t.abfolge).n : ''), 10.5, {farbe:G});
+  // Zahlen
+  y += 10; [['stark', S.length, 'stark'], ['schwach', Sw.length, 'schwach'], ['ohne', N.length, 'ohne Befund']].forEach(([k, n, x], i) => { const w = W / 3; d.rect(L + i * w, y, w, 52, F[k][0]); d.text(String(n), L + i * w + 12, y + 30, 26, {fett:1, farbe:F[k][1]}); d.text(x, L + i * w + 12, y + 44, 10, {farbe:F[k][1]}); }); y += 56;
+  // Übersicht
+  const Z = {}; for (const c of [...S, ...Sw].sort()) (Z[gkey(c)] ||= {stark:0, schwach:0})[t.eintraege[c].befund]++;
+  const gs = nachNummer(Object.keys(Z), [...S, ...Sw]), max = Math.max(1, ...gs.map(g => Z[g].stark + Z[g].schwach));
+  if (gs.length) { titel('Übersicht nach Bereichen');
+    for (const g of gs) { const zl = d.wrap(gtitel(g), W * .5, 9.5), h = zl.length * 12 + 4; platz(h); zl.forEach((z, i) => d.text(z, L, y + 10 + i * 12, 9.5));
+      const bx = L + W * .53, bw = W * .41, a = Z[g].stark / max * bw, b = Z[g].schwach / max * bw; if (a) d.rect(bx, y + 2, a, 10, F.stark[0]); if (b) d.rect(bx + a, y + 2, b, 10, F.schwach[0]);
+      d.text(String(Z[g].stark + Z[g].schwach), R, y + 10.5, 9.5, {fett:1, rechts:1}); y += h; } }
+  else { y += 12; absatz('Es wurden keine Disharmonien eingetragen.'); }
+  // Befunde
+  const tabelle = (x, l) => { if (!l.length) return; titel(`${x} (${l.length})`);
+    for (const c of l) { const e = t.eintraege[c], v = alt && alt.eintraege[c], b = bereichVon(c), zus = [t.bereich !== 'human' && b === 'human' && 'human', ARTEN[b] && t.bereich !== b && ARTEN[b]].filter(Boolean).join(', ');
+      const nz = d.wrap(name(c) + (zus ? ` (${zus})` : ''), W * .46, 10.5), gz = d.wrap(gtitel(gkey(c)), W * .28, 8.5), kl = [e.notiz && 'Notiz: ' + e.notiz, v && v.befund && `Zuletzt am ${datum(alt.datum)}: ${LABEL[v.befund]}`].filter(Boolean).flatMap(z => d.wrap(z, W * .46, 9));
+      const h = Math.max(nz.length * 13 + kl.length * 11.5, gz.length * 11) + 9;
+      if (platz(h)) { d.text(`${x} (Fortsetzung)`, L, y + 10, 10.5, {fett:1, farbe:T1}); y += 20; }
+      d.text(fmt(c), L, y + 13, 10.5, {fett:1}); nz.forEach((z, i) => d.text(z, L + 42, y + 13 + i * 13, 10.5)); kl.forEach((z, i) => d.text(z, L + 42, y + 12 + nz.length * 13 + i * 11.5, 9, {farbe:G}));
+      gz.forEach((z, i) => d.text(z, L + 42 + W * .48, y + 12.5 + i * 11, 8.5, {farbe:G}));
+      if (e.befund) { const k = e.befund, lb = k === 'offen' ? 'offen' : LABEL[k], bw = d.width(lb, 9, 1) + 12; d.rect(R - bw, y + 3, bw, 14, F[k][0]); d.text(lb, R - bw / 2, y + 13.2, 9, {fett:1, mitte:1, farbe:F[k][1]}); }
+      y += h; d.rect(L, y - 1, W, .6, LIN); } };
+  tabelle('Starke Disharmonien', S); tabelle('Schwache Disharmonien', Sw); tabelle('Disharmonie gefunden, Stärke offen', O); tabelle('Nur Notiz', nur);
+  // Vergleich, ohne Befund, Bemerkung
+  const li = l => l.map(c => fmt(c) + ' ' + name(c)).join('; ') + '.', auff = c => ['schwach','stark'].includes((alt.eintraege[c] || {}).befund);
+  if (alt) { const w1 = Object.keys(alt.eintraege).filter(c => auff(c) && (t.eintraege[c] || {}).befund === 'ohne').sort(), w2 = Object.keys(alt.eintraege).filter(c => auff(c) && !t.eintraege[c]).sort();
+    if (w1.length || w2.length) { titel('Vergleich mit dem Test vom ' + datum(alt.datum), 20); if (w1.length) absatz('Damals auffällig, heute ohne Befund: ' + li(w1)); if (w2.length) { y += 4; absatz('Damals auffällig, heute nicht getestet: ' + li(w2)); } } }
+  if (N.length) { titel(`Ohne Befund getestet (${N.length})`, 20); absatz(li(N), 9.5); }
+  if (t.bemerkung) { titel('Bemerkung', 20); absatz(t.bemerkung, 10.5); }
+  const n = d.anzahl();
+  for (let i = 0; i < n; i++) { d.auf(i); d.rect(L, d.H - 46, W, .6, LIN); d.text('Dokumentation einer energetischen Testung. Sie ersetzt keine tierärztliche oder ärztliche Diagnose.', L, d.H - 32, 8, {farbe:G}); d.text(`Seite ${i+1} von ${n}`, R, d.H - 32, 8, {rechts:1, farbe:G}); }
+  return d.fertig('Bioresonanz-Test ' + wer + ', ' + datum(t.datum));
+}
+function alsText(t) {
+  const p = pat(t), z = [`Bioresonanz-Test ${p ? p.name : 'ohne Patient'}, ${datum(t.datum)}`]; if (p && (p.art || p.halter)) z.push([p.art, p.halter && 'Halter: ' + p.halter].filter(Boolean).join(', '));
+  for (const [h, s] of [['Starke Disharmonien','stark'],['Schwache Disharmonien','schwach'],['Disharmonie gefunden, Stärke offen','offen'],['Ohne Befund','ohne']]) { const l = sortE(t, s); if (l.length) z.push('', h + ':', ...l.map(c => `${fmt(c)} ${name(c)}${t.eintraege[c].notiz ? ' (' + t.eintraege[c].notiz + ')' : ''}`)); }
+  if (t.bemerkung) z.push('', 'Bemerkung: ' + t.bemerkung); return z.join('\n');
+}
+
+/* ---------- Patientenverzeichnis, Sicherung ---------- */
+let loesch = null;
+function verzeichnisModul() {
+  const p = pat(T), l = [...tests.values()].filter(t => p && t.patientId === p.id).sort((a,b) => b.datum - a.datum);
+  $('pats').innerHTML = `<div class="pad"><h1>${esc(p ? p.name : 'Kein Patient')}</h1><p class="mut">Alle Bioresonanz-Tests dieses Patienten. Gesichert werden sie zusammen mit dem Backup der Praxis-App.</p>
+  <div class="acts"><button class="pri" id="bN">Neuer Test</button><button id="bL">Tests aus der Einzel-App übernehmen</button></div><p id="bM" class="mut" role="status"></p>
+  ${l.map(t => `<div class="item"><button data-t="${esc(t.id)}">${datum(t.datum)}, ${zeit(t.datum)} Uhr${t.id === T.id ? ' (geöffnet)' : ''}</button><span class="tag stark">${sortE(t,'stark').length} stark</span><span class="tag schwach">${sortE(t,'schwach').length} schwach</span><button class="del" data-x="${esc(t.id)}">${loesch === t.id ? 'Wirklich löschen?' : 'Löschen'}</button></div>`).join('') || '<p>Noch kein Test gespeichert. Sobald Sie einen Befund eintragen, erscheint er hier.</p>'}</div>`;
+  $('bN').onclick = () => neuerTest(pat(T)); $('bL').onclick = () => $('file').click();
+}
+/* Sicherung der Einzel-App: nur Tests des gleichnamigen Tieres übernehmen */
+function ausEinzelApp(o) {
+  const p = pat(T), ids = new Set((o.patienten || []).filter(x => gleich(x.name, p.name)).map(x => x.id));
+  return einlesen({...o, patienten:[], tests:(o.tests || []).filter(t => ids.has(t.patientId)).map(t => ({...t, patientId:p.id}))});
+}
+function verzeichnis() {
+  if (MODUL) return verzeichnisModul();
+  const q = ($('pq') || {}).value || '';
+  const by = {}; for (const t of tests.values()) (by[t.patientId || ''] ||= []).push(t);
+  const zt = t => `<div class="item"><button data-t="${t.id}">${datum(t.datum)}, ${zeit(t.datum)} Uhr${t.id === T.id ? ' (geöffnet)' : ''}</button><span class="tag stark">${sortE(t,'stark').length} stark</span><span class="tag schwach">${sortE(t,'schwach').length} schwach</span><button class="del" data-x="${t.id}">${loesch === t.id ? 'Wirklich löschen?' : 'Löschen'}</button></div>`;
+  const srt = l => (l || []).sort((a,b) => b.datum - a.datum).map(zt).join('');
+  const P = [...patients.values()].filter(p => (p.name + ' ' + (p.halter || '')).toLowerCase().includes(q.toLowerCase())).sort((a,b) => a.name.localeCompare(b.name, 'de'));
+  const s = meta.sicherung;
+  $('pats').innerHTML = `<div class="pad"><h1>Patienten</h1><p class="mut">Alle Daten liegen nur auf diesem Gerät. Letzte Sicherung: ${s ? datum(s) : 'noch keine'}. Sichern und einlesen können Sie unter „Daten“.</p>
+  <div class="acts"><button class="pri" id="bN">Neuer Test</button></div>
+  <input type="search" id="pq" placeholder="Patient oder Halter suchen" aria-label="Patient oder Halter suchen" value="${esc(q)}">
+  ${P.map(p => `<h2>${esc(p.name)} <span class="mut" style="font-weight:400;font-size:16px">${esc([p.art, p.halter].filter(Boolean).join(', '))}</span></h2>${srt(by[p.id]) || '<p class="mut">Noch kein Test gespeichert.</p>'}<div class="acts"><button data-p="${p.id}">Neuer Test für ${esc(p.name)}</button><button data-e="${p.id}">Angaben ändern</button>${by[p.id] ? '' : `<button class="del" data-xp="${p.id}">Patient löschen</button>`}</div>`).join('')}
+  ${by[''] ? `<h2>Ohne Patient</h2>${srt(by[''])}` : ''}${!P.length && !by[''] ? '<p>Noch keine Tests gespeichert. Sobald Sie im Test einen Befund eintragen, erscheint er hier.</p>' : ''}</div>`;
+  $('bN').onclick = () => neuerTest();
+  $('pq').oninput = () => { const n = $('pq').selectionStart; verzeichnis(); $('pq').focus(); $('pq').setSelectionRange(n, n); };
+}
+let hinweis = '';
+function daten() {
+  const k = meta.katalog, s = meta.sicherung, A = meta.abfolgen || [], E = Object.entries(meta.eigene || {}).sort();
+  $('daten').innerHTML = `<div class="pad"><h1>Daten</h1><p class="mut">Programme, Patienten und Tests liegen nur auf diesem Gerät, nicht im Internet.</p>${hinweis ? `<p class="hin" role="status">${esc(hinweis)}</p>` : ''}
+  <h2>Programmdaten</h2>${k ? `<p>${k.programme.length.toLocaleString('de-DE')} Programme und ${k.abfolgen.length.toLocaleString('de-DE')} Testabfolgen, Stand ${esc(k.stand.split('-').reverse().join('.'))}.</p>${k.quellen.length ? `<ul class="mut">${k.quellen.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}` : '<p>Noch keine Programmdaten eingelesen.</p>'}
+  <div class="acts"><button class="pri" id="dL">Datei einlesen</button><button id="dN">Nummern aus Foto oder Text</button></div>
+  <p class="mut">„Datei einlesen“ erkennt selbst, ob es Programmdaten, eine Ergänzung oder eine Sicherung ist.</p>
+  <h2>Sicherung</h2><p>Letzte Sicherung: ${s ? datum(s) : 'noch keine'}. Die Datei enthält alles: Programme, eigene Abfolgen, Patienten und Tests. Bitte nicht auf GitHub laden.</p>
+  <div class="acts"><button id="bS">Alles sichern</button></div>
+  ${A.length ? `<h2>Eigene Abfolgen</h2>${A.map(a => `<div class="item"><button data-ab="${esc(a.id)}">${esc(a.name)} <span class="mut">(${a.nummern.length} Programme)</span></button><button class="del" data-xa="${esc(a.id)}">${loesch === a.id ? 'Wirklich löschen?' : 'Löschen'}</button></div>`).join('')}` : ''}
+  ${E.length ? `<h2>Eigene Programme</h2><p>${E.map(([c, n]) => fmt(c) + ' ' + esc(n)).join('; ')}</p>` : ''}</div>`;
+  hinweis = '';
+  $('dL').onclick = () => $('file').click(); $('dN').onclick = nummernDialog;
+  $('bS').onclick = async () => { if (await sichern([...tests.values()], 'Bioresonanz-Sicherung_' + isoTag(Date.now()), true)) { setMeta('sicherung', Date.now()); daten(); } };
+}
+$('daten').addEventListener('click', e => { const d = (e.target.closest('button') || {dataset:{}}).dataset;
+  if (d.ab) abfolgeWaehlen(d.ab);
+  else if (d.xa) { if (loesch !== d.xa) loesch = d.xa; else { loesch = null; setMeta('abfolgen', meta.abfolgen.filter(a => a.id !== d.xa)); if (T.abfolge === d.xa) { T.abfolge = ''; if (tests.has(T.id)) speichern(); } katalogLaden(); kopf(); } daten(); } });
+function abfolgeWaehlen(id) { T.abfolge = id; if (tests.has(T.id)) speichern(); cur = anker = null; kopf(); zeige('test'); $('list').scrollTop = 0; deck(); say(`Abfolge „${seq().n}“ gewählt. Mit „weiter“ geht es zum ersten Programm.`); }
+/* Nummern aus eingescanntem oder eingefügtem Text. Typische Lesefehler (O statt 0, l statt 1) werden ausgeglichen. */
+function nummernFinden(x) {
+  x = x.replace(/[0-9OoIl]{2}\s?[.,·:]\s?[0-9OoIl]{2}/g, m => /\d/.test(m) ? m.replace(/[Oo]/g, '0').replace(/[Il]/g, '1') : m);
+  const da = [], fehlt = []; let m; const r = /(^|[^\d.,])(?:(\d{2})\s?[.,·:]\s?(\d{2})|(\d{4}))(?![\d]|[.,]\d)/g;
+  while ((m = r.exec(x))) { const c = m[4] || m[2] + m[3]; if (has(c)) { if (!da.includes(c)) da.push(c); } else if (!m[4] && !fehlt.includes(c)) fehlt.push(c); }
+  return {da, fehlt};
+}
+function nummernDialog() {
+  if (!PROG.size) { hinweis = 'Bitte zuerst die Programmdaten einlesen.'; return daten(); }
+  let da = []; const weg = new Set();
+  form('Nummern aus Foto oder Text', `<p>Tippen Sie zweimal in das Feld und wählen Sie „Text scannen“, oder kopieren Sie den Text in der Fotos-App und setzen Sie ihn hier ein.</p><label>Erkannter Text<textarea id="fT" rows="4" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></label><div id="fL" class="fund"></div><label>Name der Abfolge<input id="fNm" autocomplete="off" value="Eingelesen am ${datum(Date.now())}"></label>`, 'Als Testabfolge übernehmen', () => {
+    const l = da.filter(c => !weg.has(c)); if (!l.length) { $('fL').innerHTML = '<p>Es ist noch keine Nummer ausgewählt.</p>'; return false; }
+    const a = {id:'x' + uid(), name:$('fNm').value.trim() || 'Eigene Abfolge', nummern:l}; setMeta('abfolgen', [...(meta.abfolgen || []), a]); katalogLaden(); abfolgeWaehlen(a.id); });
+  $('fT').oninput = () => { const r = nummernFinden($('fT').value); da = r.da; $('fL').innerHTML = (da.length ? `<p><b>${da.length} erkannt.</b> Bitte mit dem Foto vergleichen, falsche abwählen.</p>` + da.map(c => `<label class="only"><input type="checkbox" value="${c}"${weg.has(c) ? '' : ' checked'}>${fmt(c)} ${esc(name(c))}</label>`).join('') : '<p>Noch keine bekannte Nummer gefunden.</p>') + (r.fehlt.length ? `<p class="mut">Nicht in Ihren Programmdaten: ${r.fehlt.map(fmt).join(', ')}</p>` : ''); };
+  $('fL').onchange = e => { if (e.target.checked) weg.delete(e.target.value); else weg.add(e.target.value); };
+}
+$('pats').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.t) oeffnen(tests.get(d.t));
+  else if (d.p) neuerTest(patients.get(d.p));
+  else if (d.xp) { patients.delete(d.xp); del('patienten', d.xp); verzeichnis(); }
+  else if (d.e) { const p = patients.get(d.e); form('Angaben ändern', patFelder(p), 'Speichern', () => { const n = $('fP').value.trim(); if (!n) return false; Object.assign(p, {name:n, art:$('fA').value.trim(), halter:$('fH').value.trim()}); put('patienten', p); verzeichnis(); deck(); }); }
+  else if (d.x) { if (loesch !== d.x) { loesch = d.x; verzeichnis(); return; } loesch = null; tests.delete(d.x); del('tests', d.x); if (T.id === d.x) { T = neu(MODUL ? T.patientId : null); cur = null; undo = []; kopf(); deck(); } verzeichnis(); }
+});
+function oeffnen(t, v = 'ausw') { manuell(); T = t; cur = pend = amb = anker = null; undo = []; kopf(); setMeta('aktiv', t.id); deck(); zeige(v); say('Gespeicherter Test geöffnet. Weitere Befunde werden hier ergänzt.'); }
+const isoTag = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const dateiname = p => p ? p.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') : 'ohne_Patient';
+/* Austauschformat, siehe LIESMICH.md */
+function paket(ts, alle) {
+  const ids = new Set(ts.map(t => t.patientId));
+  return {format:'bioresonanz-test', version:2, ...(alle ? {programmdaten:meta.katalog || null, eigeneAbfolgen:meta.abfolgen || [], briefkopf:meta.briefkopf || null} : {}), erstellt:new Date().toISOString(), patienten:[...patients.values()].filter(p => alle || ids.has(p.id)), eigeneProgramme:meta.eigene || {},
+    tests:ts.map(t => ({...t, eintraege:Object.fromEntries(Object.entries(t.eintraege).sort().map(([c,e]) => [fmt(c), {...e, programm:PROG.has(c) ? name(c) : e.programm || name(c)}]))}))};
+}
+async function sichern(ts, datei, alle) {
+  const data = JSON.stringify(paket(ts, alle), null, 1); datei += '.json';
+  try {
+    if (inArtifact) { const d = await window.claude.use('downloads'); if (!d) throw 0; await d.save({filename:datei, data}); return true; }
+    const f = new File([data], datei, {type:'application/json'});
+    if (/iPad|iPhone|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({files:[f]})) { await navigator.share({files:[f]}); return true; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = datei; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
+  } catch (e) { if (!e || e.name !== 'AbortError') say('Die Datei konnte nicht gespeichert werden. Die Auswertung lässt sich als Text kopieren.', true); return false; }
+}
+function einlesen(o) {
+  if (!o || !['bioresonanz-test','rah-test'].includes(o.format) || !Array.isArray(o.tests)) throw new Error('format');
+  const S = x => String(x ?? ''); let n = 0;
+  if (o.programmdaten && (!meta.katalog || S(o.programmdaten.stand) > meta.katalog.stand)) katalogEinlesen({...o.programmdaten, ersetzen:true});
+  if (Array.isArray(o.eigeneAbfolgen)) { const da = new Set((meta.abfolgen || []).map(a => a.id)); setMeta('abfolgen', [...(meta.abfolgen || []), ...o.eigeneAbfolgen.filter(a => a && /^[\w-]+$/.test(a.id) && !da.has(a.id) && Array.isArray(a.nummern)).map(a => ({id:a.id, name:S(a.name), nummern:a.nummern.filter(c => /^\d{4}$/.test(c))}))]); }
+  if (o.briefkopf && !meta.briefkopf) setMeta('briefkopf', {name:S(o.briefkopf.name), text:S(o.briefkopf.text)});
+  for (const [c, nm] of Object.entries(o.eigeneProgramme || {})) if (/^\d{4}$/.test(c) && !has(c)) { addOwn(c, S(nm)); setMeta('eigene', {...(meta.eigene || {}), [c]:S(nm)}); }
+  for (const p of o.patienten || []) if (p && /^[\w-]+$/.test(S(p.id)) && p.name) { const q = {...p, id:S(p.id), name:S(p.name), art:S(p.art), halter:S(p.halter)}; patients.set(q.id, q); put('patienten', q); }
+  for (const t of o.tests) {
+    if (!t || !/^[\w-]+$/.test(S(t.id))) continue; const alt = tests.get(t.id); if (alt && alt.geaendert >= t.geaendert) continue;
+    const E = {}; for (const [c, e] of Object.entries(t.eintraege || {})) { const k = c.replace('.', ''); if (!/^\d{4}$/.test(k) || !e) continue; E[k] = {programm:S(e.programm), ...(LABEL[e.befund] ? {befund:e.befund} : {}), ...(e.notiz ? {notiz:S(e.notiz)} : {}), zeit:+e.zeit || +t.datum}; }
+    const u = {id:S(t.id), patientId:t.patientId ? S(t.patientId) : null, datum:+t.datum || Date.now(), geaendert:+t.geaendert || Date.now(), abfolge:S(t.abfolge), bereich:BER[t.bereich] ? t.bereich : 'tier', eintraege:E, bemerkung:S(t.bemerkung)};
+    tests.set(u.id, u); put('tests', u); if (T.id === u.id) T = u; n++;
+  }
+  katalogLaden(); return n;
+}
+/* Eine Datei, drei Möglichkeiten: Programmdaten, Ergänzung oder Sicherung */
+function dateiEinlesen(o) {
+  if (o && o.format === 'bioresonanz-programme') { const r = katalogEinlesen(o); return `Programmdaten eingelesen: ${r.neu.toLocaleString('de-DE')} neue, insgesamt ${r.gesamt.toLocaleString('de-DE')} Programme.`; }
+  const vor = PROG.size, n = einlesen(o); return `Sicherung eingelesen: ${n} ${n === 1 ? 'Test' : 'Tests'} übernommen` + (PROG.size !== vor ? `, ${PROG.size.toLocaleString('de-DE')} Programme.` : '.') + (PROG.size ? '' : ' Programmdaten fehlen noch, bitte als eigene Datei einlesen.');
+}
+$('file').onchange = async () => { const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  if (MODUL) { let x; try { const n = ausEinzelApp(JSON.parse(await f.text())); x = n ? `${n} ${n === 1 ? 'Test' : 'Tests'} übernommen.` : 'In dieser Datei gibt es keine neuen Tests für ein Tier mit diesem Namen.'; } catch { x = 'Diese Datei ist keine Sicherung der Einzel-App.'; } verzeichnis(); $('bM').textContent = x; return; }
+  let x, gut = true; try { x = dateiEinlesen(JSON.parse(await f.text())); } catch { x = 'Diese Datei gehört nicht zu dieser App oder ist beschädigt. Es wurde nichts geändert.'; gut = false; }
+  await schreibt; kopf(); deck(); say(x, !gut); hinweis = x; zeige('daten'); };
+
+$('helpBtn').onclick = () => form('So sprechen Sie mit der App', `<dl>
+<dt>„22 Punkt 13, stark“</dt><dd>Springt zu 22.13 und trägt stark ein. Mehrere Nummern nacheinander gehen auch.</dd>
+<dt>„22 Punkt 13“, dann „schwache Disharmonie“</dt><dd>Nummer und Befund einzeln, in Ihrem Tempo.</dd>
+<dt>„Disharmonie“</dt><dd>Merkt die Disharmonie vor. Danach „schwach“ oder „stark“ sagen.</dd>
+<dt>„keine Disharmonie“ oder „ohne Befund“</dt><dd>Getestet, aber unauffällig. Nicht genannte Nummern gelten als nicht getestet.</dd>
+<dt>„22 gesamt“ oder „22 Punkt null null“</dt><dd>Springt zu 22.00.</dd>
+<dt>Tier und Mensch</dt><dd>Unter „Programme für“ wählen Sie die Tierart oder Mensch. Humanprogramme können Sie bei jedem Tier jederzeit diktieren, auch wenn sie ausgeblendet sind.</dd>
+<dt>„Notiz linkes Vorderbein“</dt><dd>Schreibt eine Notiz zum aktuellen Programm.</dd>
+<dt>„weiter“ und „zurück“</dt><dd>Eine Zeile vor oder zurück, ohne Nummer. „Stark, weiter“ trägt ein und geht zur nächsten Zeile. Die Reihenfolge ist die der gezeigten Liste, also auch einer Testabfolge.</dd>
+<dt>Nummern vom Foto</dt><dd>Unter „Daten“, „Nummern aus Foto oder Text“.</dd>
+<dt>„löschen“, „rückgängig“, „Suche Herpes“, „Auswertung“</dt><dd>Weitere Befehle.</dd></dl>
+<p class="mut">Die Spracherkennung kann Aufnahmen an Apple oder Google übertragen. Namen von Haltern deshalb besser tippen als diktieren.</p>`, '', null);
+
+/* ---------- Start ---------- */
+(async () => {
+  $('ber').innerHTML = berOpts(); kopf(); deck(); liste();
+  try {
+    db = await openDB(); const [p, t, m] = await Promise.all(['patienten','tests','meta'].map(readAll));
+    if (MODUL) for (const x of PRAXIS.tiere || []) { const b = (PRAXIS.besitzer || []).find(y => y.id === x.besitzerId); patients.set(x.id, {id:x.id, name:x.name || '(ohne Namen)', art:x.art || '', halter:b ? [b.vorname, b.nachname].filter(Boolean).join(' ') : ''}); }
+    else p.forEach(x => patients.set(x.id, x)); t.forEach(x => tests.set(x.id, x)); m.forEach(x => meta[x.id] = x.wert);
+    katalogLaden();
+    $('mitH').checked = meta.mitHuman !== false; T.bereich = meta.bereich || 'tier'; kopf();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch { db = null; say('Dieser Browser speichert hier nichts dauerhaft. Bitte Tests am Ende als Datei sichern.', true); }
+  if (MODUL) {
+    document.querySelector('[data-v=pats]').textContent = 'Tests';
+    const [, art, id] = location.hash.match(/^#(tier|test)-(.+)$/) || [];
+    if (art === 'test' && tests.has(id)) return oeffnen(tests.get(id));
+    const p = art === 'tier' && patients.get(id); if (!p) { liste(); return ohnePatient(); }
+    const l = [...tests.values()].filter(t => t.patientId === id).sort((x,y) => y.geaendert - x.geaendert)[0];
+    if (l && Date.now() - l.geaendert < 4 * 36e5) { oeffnen(l, 'test'); return say('Der Test von heute wird fortgesetzt. Für einen weiteren „Neuer Test“ antippen.'); }
+    T.patientId = id; T.bereich = letzterBereich(p) || 'tier'; kopf(); deck(); liste(); return neuerTest(p);
+  }
+  const a = tests.get(meta.aktiv);
+  if (a && Date.now() - a.geaendert < 4 * 36e5) { oeffnen(a, 'test'); say(`Test von ${pat(a) ? pat(a).name : 'heute ohne Patient'} fortgesetzt. Für ein anderes Tier „Neuer Test“ antippen.`); }
+  else { liste(); if (PROG.size) neuerTest(); else say('Willkommen. Bitte zuerst die Programmdatei oder eine Sicherung einlesen.'); }
+  if ('serviceWorker' in navigator && !inArtifact && !MODUL && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+}
+</script>
+</body>
+</html>
