@@ -95,7 +95,6 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--s)}
 .item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .item>button:first-child{flex:1 1 220px;text-align:left}
 .hin{background:var(--sel);border-radius:10px;padding:12px 14px;font-weight:600}
-.fund{max-height:32vh;overflow:auto}.fund label.only{display:flex;white-space:normal;font-weight:400;margin:4px 0;min-height:36px}.fund .only input{margin:0;flex:none;width:22px}
 dialog{max-height:92dvh;overflow:auto;border:0;border-radius:16px;padding:22px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(6,25,32,.6)}
 dialog h2{margin:0 0 12px;font-size:24px}dialog label{display:block;margin:10px 0 0;font-weight:600;font-size:15px}
@@ -812,36 +811,20 @@ function daten() {
   const k = meta.katalog, s = meta.sicherung, A = meta.abfolgen || [], E = Object.entries(meta.eigene || {}).sort();
   $('daten').innerHTML = `<div class="pad"><h1>Daten</h1><p class="mut">Programme, Patienten und Tests liegen nur auf diesem Gerät, nicht im Internet.</p>${hinweis ? `<p class="hin" role="status">${esc(hinweis)}</p>` : ''}
   <h2>Programmdaten</h2>${k ? `<p>${k.programme.length.toLocaleString('de-DE')} Programme und ${k.abfolgen.length.toLocaleString('de-DE')} Testabfolgen, Stand ${esc(k.stand.split('-').reverse().join('.'))}.</p>${k.quellen.length ? `<ul class="mut">${k.quellen.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}` : '<p>Noch keine Programmdaten eingelesen.</p>'}
-  <div class="acts"><button class="pri" id="dL">Datei einlesen</button><button id="dN">Nummern aus Foto oder Text</button></div>
+  <div class="acts"><button class="pri" id="dL">Datei einlesen</button></div>
   <p class="mut">„Datei einlesen“ erkennt selbst, ob es Programmdaten, eine Ergänzung oder eine Sicherung ist.</p>
   <h2>Sicherung</h2><p>Letzte Sicherung: ${s ? datum(s) : 'noch keine'}. Die Datei enthält alles: Programme, eigene Abfolgen, Patienten und Tests. Bitte nicht auf GitHub laden.</p>
   <div class="acts"><button id="bS">Alles sichern</button></div>
   ${A.length ? `<h2>Eigene Abfolgen</h2>${A.map(a => `<div class="item"><button data-ab="${esc(a.id)}">${esc(a.name)} <span class="mut">(${a.nummern.length} Programme)</span></button><button class="del" data-xa="${esc(a.id)}">${loesch === a.id ? 'Wirklich löschen?' : 'Löschen'}</button></div>`).join('')}` : ''}
   ${E.length ? `<h2>Eigene Programme</h2><p>${E.map(([c, n]) => fmt(c) + ' ' + esc(n)).join('; ')}</p>` : ''}</div>`;
   hinweis = '';
-  $('dL').onclick = () => $('file').click(); $('dN').onclick = nummernDialog;
+  $('dL').onclick = () => $('file').click();
   $('bS').onclick = async () => { if (await sichern([...tests.values()], 'Bioresonanz-Sicherung_' + isoTag(Date.now()), true)) { setMeta('sicherung', Date.now()); daten(); } };
 }
 $('daten').addEventListener('click', e => { const d = (e.target.closest('button') || {dataset:{}}).dataset;
   if (d.ab) abfolgeWaehlen(d.ab);
   else if (d.xa) { if (loesch !== d.xa) loesch = d.xa; else { loesch = null; setMeta('abfolgen', meta.abfolgen.filter(a => a.id !== d.xa)); if (T.abfolge === d.xa) { T.abfolge = ''; if (tests.has(T.id)) speichern(); } katalogLaden(); kopf(); } daten(); } });
 function abfolgeWaehlen(id) { T.abfolge = id; if (tests.has(T.id)) speichern(); cur = anker = null; kopf(); zeige('test'); $('list').scrollTop = 0; deck(); say(`Abfolge „${seq().n}“ gewählt. Mit „weiter“ geht es zum ersten Programm.`); }
-/* Nummern aus eingescanntem oder eingefügtem Text. Typische Lesefehler (O statt 0, l statt 1) werden ausgeglichen. */
-function nummernFinden(x) {
-  x = x.replace(/[0-9OoIl]{2}\s?[.,·:]\s?[0-9OoIl]{2}/g, m => /\d/.test(m) ? m.replace(/[Oo]/g, '0').replace(/[Il]/g, '1') : m);
-  const da = [], fehlt = []; let m; const r = /(^|[^\d.,])(?:(\d{2})\s?[.,·:]\s?(\d{2})|(\d{4}))(?![\d]|[.,]\d)/g;
-  while ((m = r.exec(x))) { const c = m[4] || m[2] + m[3]; if (has(c)) { if (!da.includes(c)) da.push(c); } else if (!m[4] && !fehlt.includes(c)) fehlt.push(c); }
-  return {da, fehlt};
-}
-function nummernDialog() {
-  if (!PROG.size) { hinweis = 'Bitte zuerst die Programmdaten einlesen.'; return daten(); }
-  let da = []; const weg = new Set();
-  form('Nummern aus Foto oder Text', `<p>Tippen Sie zweimal in das Feld und wählen Sie „Text scannen“, oder kopieren Sie den Text in der Fotos-App und setzen Sie ihn hier ein.</p><label>Erkannter Text<textarea id="fT" rows="4" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></label><div id="fL" class="fund"></div><label>Name der Abfolge<input id="fNm" autocomplete="off" value="Eingelesen am ${datum(Date.now())}"></label>`, 'Als Testabfolge übernehmen', () => {
-    const l = da.filter(c => !weg.has(c)); if (!l.length) { $('fL').innerHTML = '<p>Es ist noch keine Nummer ausgewählt.</p>'; return false; }
-    const a = {id:'x' + uid(), name:$('fNm').value.trim() || 'Eigene Abfolge', nummern:l}; setMeta('abfolgen', [...(meta.abfolgen || []), a]); katalogLaden(); abfolgeWaehlen(a.id); });
-  $('fT').oninput = () => { const r = nummernFinden($('fT').value); da = r.da; $('fL').innerHTML = (da.length ? `<p><b>${da.length} erkannt.</b> Bitte mit dem Foto vergleichen, falsche abwählen.</p>` + da.map(c => `<label class="only"><input type="checkbox" value="${c}"${weg.has(c) ? '' : ' checked'}>${fmt(c)} ${esc(name(c))}</label>`).join('') : '<p>Noch keine bekannte Nummer gefunden.</p>') + (r.fehlt.length ? `<p class="mut">Nicht in Ihren Programmdaten: ${r.fehlt.map(fmt).join(', ')}</p>` : ''); };
-  $('fL').onchange = e => { if (e.target.checked) weg.delete(e.target.value); else weg.add(e.target.value); };
-}
 $('pats').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.t) oeffnen(tests.get(d.t));
@@ -903,7 +886,6 @@ $('helpBtn').onclick = () => form('So sprechen Sie mit der App', `<dl>
 <dt>Tier und Mensch</dt><dd>Unter „Programme für“ wählen Sie die Tierart oder Mensch. Humanprogramme können Sie bei jedem Tier jederzeit diktieren, auch wenn sie ausgeblendet sind.</dd>
 <dt>„Notiz linkes Vorderbein“</dt><dd>Schreibt eine Notiz zum aktuellen Programm.</dd>
 <dt>„weiter“ und „zurück“</dt><dd>Eine Zeile vor oder zurück, ohne Nummer. „Stark, weiter“ trägt ein und geht zur nächsten Zeile. Die Reihenfolge ist die der gezeigten Liste, also auch einer Testabfolge.</dd>
-<dt>Nummern vom Foto</dt><dd>Unter „Daten“, „Nummern aus Foto oder Text“.</dd>
 <dt>„löschen“, „rückgängig“, „Suche Herpes“, „Auswertung“</dt><dd>Weitere Befehle.</dd></dl>
 <p class="mut">Die Spracherkennung kann Aufnahmen an Apple oder Google übertragen. Namen von Haltern deshalb besser tippen als diktieren.</p>`, '', null);
 
