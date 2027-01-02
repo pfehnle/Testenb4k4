@@ -73,7 +73,7 @@ padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-ins
 .fs{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:8px}.fs label{white-space:nowrap}.fs input{padding:8px}.two.r{grid-template-columns:120px 1fr}
 .lz{display:flex;justify-content:space-between;gap:14px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 2px}.lz .num{white-space:nowrap;text-align:right}.lz .num span{margin-left:8px}
 .foto{overflow:auto;max-height:70dvh;border:1px solid var(--line);border-radius:10px;margin:10px 0 16px}.foto img{display:block;width:100%;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.anl{padding-left:22px;margin:8px 0}
-.ez{display:grid;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--line)}.et.a .ez{grid-template-columns:30px minmax(0,1.5fr) 62px minmax(0,1.3fr)}.et.r .ez{grid-template-columns:30px 84px minmax(0,1fr)}.ez [type=checkbox]{width:24px;min-height:24px;accent-color:var(--s)}.ez input{padding:6px 8px}.ez small{grid-column:2/-1}.ez.uns{background:#ffe9b0;color:#3d2c00}.ez.uns input{background:#fff;color:#122a33}
+.ez{display:grid;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--line)}.bem{color:var(--soft,inherit);background:#e3eff3;color:#123;border-radius:6px;padding:1px 7px;font-size:15px}.et.a .ez{grid-template-columns:30px minmax(0,1.5fr) minmax(0,.8fr) 56px minmax(0,1.1fr)}.et.r .ez{grid-template-columns:30px 84px minmax(0,1fr)}.ez [type=checkbox]{width:24px;min-height:24px;accent-color:var(--s)}.ez input{padding:6px 8px}.ez small{grid-column:2/-1}.ez.uns{background:#ffe9b0;color:#3d2c00}.ez.uns input{background:#fff;color:#122a33}
 .tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 
 /* rechte Seite */
@@ -127,7 +127,7 @@ dt{font-weight:650;margin-top:8px}dd{margin:0;color:var(--mut)}
  #disp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center}
  #dNum{font-size:52px;grid-row:span 2}#dName{font-size:16px;min-height:0;margin:0}#dState{margin:0}
  .marks .big{min-height:46px}#deck #mic{min-height:48px;font-size:17px}
- .sub button,.step button{min-height:40px}nav{padding-inline:6px}nav{gap:0}nav button{padding:8px 5px;font-size:14px}.fs{grid-template-columns:repeat(3,1fr)}#dik b,#deck #dikT{display:none}#deck #dikB{font-size:16px;margin:0}#deck.li{max-height:46dvh}
+ .sub button,.step button{min-height:40px}nav{padding-inline:6px}nav{gap:0}nav button{padding:8px 5px;font-size:14px}.et.a .ez{grid-template-columns:30px 1fr 1fr}.et.a .t{grid-column:2}.et.a .f{grid-column:3}.fs{grid-template-columns:repeat(3,1fr)}#dik b,#deck #dikT{display:none}#deck #dikB{font-size:16px;margin:0}#deck.li{max-height:46dvh}
  .bar{grid-template-columns:1fr 1fr;padding:8px 14px}.bar #q,.ticks{grid-column:1/-1}
  .sum b{font-size:32px}.sum div{padding:10px;font-size:14px}
 }
@@ -365,23 +365,38 @@ const Lesen = (() => {
   const W = Sprache.WORDS, ZW = w => Object.hasOwn(W, w.toLowerCase()) ? W[w.toLowerCase()] : null;
   const HALB = s => s.replace(/\s*\bein\s?halb\b/gi, ' komma 50').replace(/\s+dreiviertel\b/gi, ' komma 75').replace(/\s+(ein)?viertel\b/gi, ' komma 25');
 
+  /* Alles in den F-Spalten, was keine Frequenz von 0 bis 100 ist, wird Bemerkung. Die Spalte selbst bleibt leer, damit F3 auch F3 bleibt. */
+  const bem = l => l.map(x => x.trim()).filter(x => /[\wÄÖÜäöüß]/.test(x)).join(' ');
+  const kurz = f => { const r = Array.from(f, x => x ?? null); while (r.length && r[r.length-1] === null) r.pop(); return r; };
+  /* eine Zelle: „35,00“, „Al“ oder „35,00 V“ */
+  function zelle(x) { x = String(x ?? '').trim(); const v = x ? zahl(x) : null; if (v !== null || !x) return {v, b:''}; const t = x.split(/\s+/), w = /^\d{1,3}[.,]\d{1,2}$/.test(t[0]) ? zahl(t[0]) : null; return {v:w, b:bem(w === null ? t : t.slice(1))}; }
+  function zellen(l) { const z = l.map(zelle); return {f:kurz(z.slice(0, 6).map(x => x.v)), b:bem([...z.map(x => x.b), ...z.slice(6).map(x => text(x.v))])}; }
+  /* Folge von Wörtern aus einer Tabellenzeile, mehrere Wörter hintereinander stehen in einer Spalte */
+  function folge(l, ganz) { const c = []; let wort = false; for (const x of l) { const z = (ganz || /[.,]/.test(x)) && zahl(x) !== null; if (z || !wort) c.push(x); else c[c.length-1] += ' ' + x; wort = !z; } return zellen(c); }
+  /* ältere Einträge hatten Text in den F-Spalten */
+  function norm(e) { if (!e.f.some(x => typeof x === 'string')) return e; const z = zellen(e.f.map(x => typeof x === 'number' ? text(x) : x)), b = bem([e.b || '', z.b]); return {...e, f:z.f, ...(b ? {b} : {})}; }
+
   /* Frequenzen hinter Name und Tierart. §n = ausdrücklich genannte Spalte */
   function frequenzen(s) {
-    const t = (HALB(s).match(/§\d|\d+(?:[.,]\d+)?|[^\s,;§]+/g) || []).map(x => { const z = /^\d/.test(x) ? x : ZW(x.replace(/[.]$/, '')); return x[0] === '§' ? {f:+x[1]} : z !== null ? {d:z, wort:!/^\d/.test(x)} : /^(komma|punkt)$/i.test(x) ? {k:1} : {w:x}; });
-    const f = [], fehler = []; let i = 0, sp = 0, fest = false;
+    const t = (HALB(s).match(/§\d|\d+[.,]\d+[^\s,;§]*|[^\s,;§]+/g) || []).map(x => { const y = x.replace(/[.]$/, ''), z = /^\d+([.,]\d+)?$/.test(y) ? y : ZW(y); return x[0] === '§' ? {f:+x[1]} : z !== null ? {d:z, wort:!/^\d/.test(x)} : /^(komma|punkt)$/i.test(x) ? {k:1} : {w:x}; });
+    const f = [], b = []; let i = 0, sp = 0, fest = false;
     while (i < t.length) {
       const x = t[i++];
       if (x.f) { sp = x.f - 1; fest = true; continue; }
       if (x.d) {
         let z = x.d;
         if (t[i] && t[i].k && t[i+1] && t[i+1].d && !/[.,]/.test(z)) { let n = t[i+1].d; i += 2; if (n.length === 1 && t[i] && t[i].wort && t[i-1].wort && t[i].d.length === 1) n += t[i++].d; z += ',' + n; }
-        const v = zahl(z); if (v === null) fehler.push(z); else if (sp > 5) fehler.push(z); else f[sp++] = v; fest = false; continue;
+        const v = zahl(z); if (v === null || sp > 5) b.push(z); else f[sp++] = v; fest = false; continue;
       }
-      if (x.w && !/^(und|uhr|dann|hertz|tierart|frequenz)$/i.test(x.w) && sp > 0 && sp < 6) { const p = fest || typeof f[sp-1] === 'number' ? sp++ : sp - 1; f[p] = (typeof f[p] === 'string' ? f[p] + ' ' : '') + x.w; fest = false; }
+      if (x.w && !/^(und|uhr|dann|hertz|tierart|frequenz)$/i.test(x.w)) { b.push(x.w); if (fest) sp++; fest = false; }
     }
-    return {f, fehler};
+    return {f, ...(bem(b) ? {b:bem(b)} : {})};
   }
   function zeile(s) {
+    const B = s.match(/(^|[\s,.])(?:bemerkung|zusatz|zusatzinformation)(?=[\s:,]|$)[\s:,]*(.*)$/i); if (B) s = s.slice(0, B.index);
+    const r = zeile0(s); if (B && putz(B[2])) r.b = [r.b, putz(B[2])].filter(Boolean).join(' '); return r;
+  }
+  function zeile0(s) {
     s = s.replace(/\bf(?:requenz)?\s*([1-6]|eins|zwei|drei|vier|fünf|sechs)(?![\wäöüß])(?!\s*(?:[.,]\s*\d|komma|punkt))/gi, (_, n) => ` §${ZW(n) || n} `);
     const r = {}, a = [...s.matchAll(ARTWORT)]; let rest;
     const ersteZahl = x => { const m = [...x.matchAll(/§|[^\s,;]+/g)].find(m => m[0] === '§' || /^\d/.test(m[0]) || ZW(m[0]) !== null); return m ? m.index : x.length; };
@@ -410,14 +425,16 @@ const Lesen = (() => {
   function glatt(z) { return z.replace(/[|\t;]+/g, ' ').replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g, '$1$2$3').replace(/\s+/g, ' ').trim(); }
   function tabelle(txt) {
     const zeilen = [], N = [], A = [], F = [], rest = [];
-    const neu = (n, t, teile, grund) => { const f = [], g = grund ? [grund] : []; for (const x of teile) { if (f.length === 6) { g.push('mehr als 6 Spalten'); break; } const ist = /^\d/.test(x), v = ist ? zahl(x) : x; if (v === null) { g.push(`„${x}“ ist keine Frequenz bis 100`); f.push(x); } else f.push(v); } zeilen.push({n:putz(n), t, f, grund:g.join(', ')}); };
+    const neu = (n, t, teile, grund) => { const r = folge(teile), k = r.b.match(/(?:^| )(\d{4})(?= |$)/); zeilen.push({n:putz(n), t, ...r, grund:[grund, k && `„${k[1]}“ steht als Bemerkung, fehlt dort ein Komma?`].filter(Boolean).join(', ')}); };
     for (const roh of txt.split(/\r?\n/)) {
       const z = glatt(roh); if (!z || KOPF.test(z)) continue; let m;
       if (m = z.match(new RegExp(`^(.+?)\\s+([HKPM](?:\\s*[/,]?\\s*[HKPM])*)\\s+(${Z})(?!\\d)(.*)$`))) neu(m[1], ordnen(m[2]), [m[3], ...m[4].split(' ').filter(Boolean)]);
       else if (m = z.match(/^(.+?)\s+([HKPM])\s+(\d{2})\s?(\d{2})(?!\d)(.*)$/)) neu(m[1], m[2], [m[3] + ',' + m[4], ...m[5].split(' ').filter(Boolean)], 'Komma fehlte im Text');
+      else if (m = z.match(new RegExp(`^(.+?)\\s+([HKPM])\\s+((?:\\S{1,12}\\s+){1,3}?${Z}(?!\\d).*)$`))) neu(m[1], m[2], m[3].split(' '), 'Text vor der ersten Frequenz');
       else if (/^[HKPM](\s*[\/, ]\s*[HKPM])*$/.test(z)) { const k = z.match(/[HKPM]/g); z.includes('/') || z.includes(',') ? A.push(ordnen(k.join(''))) : A.push(...k); }
       else if (new RegExp(`^${Z}(\\s+${Z})*$`).test(z)) F.push(z.split(' '));
       else if (m = z.match(new RegExp(`^(.*[A-Za-zäöüÄÖÜß].*?)\\s+(${Z})(?!\\d)(.*)$`))) neu(m[1], '', [m[2], ...m[3].split(' ').filter(Boolean)], 'Tierart nicht erkannt');
+      else if (m = z.match(/^(.{3,}?)\s+([HKPM])\s+(\S{1,12})$/)) neu(m[1], m[2], [m[3]], 'keine Frequenz in dieser Zeile');
       else N.push(z);
     }
     /* Spaltenweise erkannt: erst alle Namen, dann alle Tierarten, dann alle Zahlen. Nur zuordnen, wenn die Anzahl genau passt. */
@@ -439,7 +456,7 @@ const Lesen = (() => {
     const gez = new Map(); for (const z of zeilen) gez.set(z.c, (gez.get(z.c) || 0) + 1); for (const z of zeilen) if (gez.get(z.c) > 1) z.grund = [z.grund, 'Nummer kommt mehrfach vor'].filter(Boolean).join(', ');
     return {zeilen, rest};
   }
-  return {TIER, ordnen, zahl, text, zeile, teilen, rah, tabelle, rahTabelle};
+  return {TIER, ordnen, zahl, text, zellen, folge, norm, zeile, teilen, rah, tabelle, rahTabelle};
 })();
 if (typeof module !== 'undefined') module.exports = Lesen;
 </script>
@@ -840,11 +857,13 @@ if (MODUL) { $('backP').hidden = false; $('backP').onclick = zurueckZurAkte; }
 function eigenes(c) { form(`Programm ${fmt(c)} anlegen`, '<label>Bezeichnung laut Gerät<input id="fE" autocomplete="off"></label>', 'Programm anlegen', () => { const n = $('fE').value.trim(); if (!n) return false; addOwn(c, n); setMeta('eigene', {...(meta.eigene || {}), [c]:n}); manuell(); go(c); say(`${fmt(c)} angelegt. Jetzt den Befund nennen.`); }); }
 
 /* ---------- Listen: Arbeitsliste und eigene RAH-Werte selbst eingeben ---------- */
-/* Arbeitsliste: {id, n:Testpunkt, t:'HKPM', f:[Frequenzen in Hundertsteln oder Text]} . F1 ist die Hauptfrequenz. */
+/* Arbeitsliste: {id, n:Testpunkt, b:Bemerkung, t:'HKPM', f:[Frequenzen in Hundertsteln oder null]} . F1 ist die Hauptfrequenz. */
 const ARB = () => meta.arbeitsliste || [];
 const TIER = Lesen.TIER, FUER = {hund:'H', katze:'K', pferd:'P', human:'M', tier:'HKP'};
 const wertText = Lesen.text, tierText = t => t.split('').map(x => TIER[x]).join(', ');
-const arbGleich = (a, b) => a.t === b.t && gleich(a.n, b.n) && JSON.stringify(a.f) === JSON.stringify(b.f);
+const arbGleich = (a, b) => a.t === b.t && gleich(a.n, b.n) && gleich(a.b || '', b.b || '') && JSON.stringify(a.f) === JSON.stringify(b.f);
+const mitB = e => e.b ? `${e.n} – ${e.b}` : e.n;
+function arbUmstellen() { const L = ARB(); if (L.some(e => e.f.some(x => typeof x === 'string'))) setMeta('arbeitsliste', L.map(Lesen.norm)); }
 const liListe = t => ARB().filter(e => [...e.t].some(x => FUER[t.bereich].includes(x)));
 /* Liegt eine Listenfrequenz zwischen zwei Testwerten, gehört sie „angrenzend“ zum nächsten. Ganz unten und oben zählt der Rand mit. */
 function angrenzt(v, f, schritt) { const a = schritt === 25 ? 25 : 0, z = schritt === 25 ? 9975 : 9950; return Math.abs(f - v) <= schritt / 2 || v === a && f < v || v === z && f > v; }
@@ -857,15 +876,15 @@ function punkte(c, t = T) {
 const spalte = x => x.i ? `F${x.i + 1}` : '';
 function punkteText(c, t) {
   if (!liListe(t).length) return 'noch nicht zugeordnet'; const r = punkte(c, t), z = [];
-  if (r.genau.length) z.push(r.genau.map(x => x.e.n).join(', ')); if (r.neben.length) z.push('Nebenfrequenz: ' + r.neben.map(x => `${x.e.n} (${spalte(x)})`).join(', '));
-  if (r.nahe.length) z.push('angrenzend: ' + r.nahe.map(x => `${x.e.n} (${[spalte(x), wertText(x.w)].filter(Boolean).join(' ')})`).join(', '));
+  if (r.genau.length) z.push(r.genau.map(x => mitB(x.e)).join(', ')); if (r.neben.length) z.push('Nebenfrequenz: ' + r.neben.map(x => `${mitB(x.e)} (${spalte(x)})`).join(', '));
+  if (r.nahe.length) z.push('angrenzend: ' + r.nahe.map(x => `${mitB(x.e)} (${[spalte(x), wertText(x.w)].filter(Boolean).join(' ')})`).join(', '));
   return [...new Set(z)].join('; ') || 'kein Eintrag in der Arbeitsliste';
 }
 /* Zuordnung in drei Stufen, innerhalb jeder Stufe die Testpunkte mit den meisten starken Werten zuerst */
 const STUFEN = [['genau', 'Treffer in der Hauptfrequenz F1'], ['neben', 'Treffer in einer Nebenfrequenz F2 bis F6'], ['nahe', 'Angrenzend, nicht genau getroffen']];
 function nachPunkten(t) {
   const m = {genau:new Map(), neben:new Map(), nahe:new Map()};
-  for (const s of ['stark','schwach']) for (const c of sortE(t, s)) { const r = punkte(c, t); for (const a in m) for (const x of r[a]) { const k = x.e.n.toLowerCase() + x.e.t; if (!m[a].has(k)) m[a].set(k, {n:x.e.n, g:t.bereich === 'tier' ? tierText(x.e.t) : '', stark:[], schwach:[]}); m[a].get(k)[s].push(a === 'genau' ? fmt(c) : a === 'neben' ? `${fmt(c)} (${spalte(x)})` : `${fmt(c)} (Liste ${[spalte(x), wertText(x.w)].filter(Boolean).join(' ')})`); } }
+  for (const s of ['stark','schwach']) for (const c of sortE(t, s)) { const r = punkte(c, t); for (const a in m) for (const x of r[a]) { const k = mitB(x.e).toLowerCase() + '|' + x.e.t; if (!m[a].has(k)) m[a].set(k, {n:mitB(x.e), g:t.bereich === 'tier' ? tierText(x.e.t) : '', stark:[], schwach:[]}); m[a].get(k)[s].push(a === 'genau' ? fmt(c) : a === 'neben' ? `${fmt(c)} (${spalte(x)})` : `${fmt(c)} (Liste ${[spalte(x), wertText(x.w)].filter(Boolean).join(' ')})`); } }
   return STUFEN.map(([a, h]) => [h, [...m[a].values()].sort((x, y) => y.stark.length - x.stark.length || y.schwach.length - x.schwach.length || x.n.localeCompare(y.n, 'de'))]).filter(x => x[1].length);
 }
 const fuerText = t => (BER[t.bereich] || BER.tier).replace('Tier: ', '');
@@ -879,6 +898,7 @@ function listen() {
   $('listen').innerHTML = `<div class="pad"><h1>Listen</h1><p class="mut">Ihre eigenen Einträge. Sie bleiben auf diesem Gerät und stehen in der Sicherung.</p>
   <div class="arten" style="padding:0 0 14px"><button data-la="arb" aria-pressed="${arb}">Arbeitsliste</button><button data-la="rah" aria-pressed="${!arb}">RAH-Werte</button></div>
   <form id="lF" class="eing" autocomplete="off">${arb ? `<label>Testpunkt <span class="mut">(Stoff, Organ, Beschwerde, Erreger)</span><input id="lN" autocapitalize="sentences"></label>
+   <label>Bemerkung <span class="mut">(freiwillig, z. B. Kürzel)</span><input id="lZ" autocapitalize="off"></label>
    <fieldset><legend>Gilt für</legend>${Object.entries(TIER).map(([k, n]) => `<label class="chip"><input type="checkbox" data-t="${k}">${n}</label>`).join('')}</fieldset>
    <div class="fs">${F6.map(i => `<label>F${i}${i === 1 ? ' <span class="mut">(wichtigste)</span>' : ''}<input id="lF${i}" class="num" ${i === 1 ? 'inputmode="decimal"' : ''} autocapitalize="off"></label>`).join('')}</div>`
   : `<div class="two r"><label>Nummer<input id="lC" class="num" inputmode="decimal" placeholder="22.13"></label><label>Bezeichnung<input id="lN" autocapitalize="sentences"></label></div>
@@ -897,37 +917,34 @@ function listen() {
   diktatNeu(); liZeilen(); liHinweis();
 }
 const liHinweis = () => { $('dikB').textContent = li.art === 'arb' ? '„Leber, Hund, 22 Komma 5, speichern“' : '„22 Punkt 13, Bezeichnung, Hund, speichern“';
-  $('dikT').textContent = li.art === 'arb' ? 'Weitere Frequenzen einfach anhängen oder mit „F2“ ansagen. „F1 23 Komma 5“ verbessert ein Feld, „leeren“ löscht die Felder.' : 'Ohne Ansage am Ende gilt das gewählte „Gilt für“. „leeren“ löscht die Felder.';
+  $('dikT').textContent = li.art === 'arb' ? 'Weitere Frequenzen einfach anhängen oder mit „F2“ ansagen. Zusätze mit „Bemerkung …“. „F1 23 Komma 5“ verbessert ein Feld, „leeren“ löscht die Felder.' : 'Ohne Ansage am Ende gilt das gewählte „Gilt für“. „leeren“ löscht die Felder.';
   $('say').placeholder = li.art === 'arb' ? 'Diktierfeld, z. B. Leber Hund 22 Komma 5 speichern' : 'Diktierfeld, z. B. 22 Punkt 13 Name Hund speichern'; };
 const diktatNeu = () => { li.rest = ''; dTeile.clear(); manuell(); };
 $('listen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.la) { li.art = b.dataset.la; li.q = ''; listen(); } else if (b.dataset.li) liBearbeiten(b.dataset.li); else if (b.id === 'lM') { li.voll = true; liZeilen(); } });
-function liLeeren() { li.id = null; $('lX').hidden = true; $('lX').textContent = 'Eintrag löschen'; $('lS').textContent = 'Speichern'; $('lN').value = ''; if (li.art === 'arb') F6.forEach(i => $('lF' + i).value = ''); else { $('lC').value = $('lG').value = ''; $('lDa').hidden = true; } }
+function liLeeren() { li.id = null; $('lX').hidden = true; $('lX').textContent = 'Eintrag löschen'; $('lS').textContent = 'Speichern'; $('lN').value = ''; if (li.art === 'arb') { $('lZ').value = ''; F6.forEach(i => $('lF' + i).value = ''); } else { $('lC').value = $('lG').value = ''; $('lDa').hidden = true; } }
 const liTiere = () => [...$('lF').querySelectorAll('[data-t]:checked')].map(x => x.dataset.t).join('');
 function liSetzen(r) {
   if (r.n !== undefined) $('lN').value = r.n;
-  if (li.art === 'arb') { if (r.t) $('lF').querySelectorAll('[data-t]').forEach(x => x.checked = r.t.includes(x.dataset.t)); (r.f || []).forEach((v, i) => { if (v !== undefined && v !== null) $('lF' + (i + 1)).value = wertText(v); }); }
+  if (li.art === 'arb') { if (r.b !== undefined) $('lZ').value = r.b; if (r.t) $('lF').querySelectorAll('[data-t]').forEach(x => x.checked = r.t.includes(x.dataset.t)); (r.f || []).forEach((v, i) => { if (v !== undefined && v !== null) $('lF' + (i + 1)).value = wertText(v); }); }
   else { if (r.c) { $('lC').value = r.c; rahDa(); } if (r.b) $('lB').value = r.b; if (r.s !== undefined) $('lG').value = r.s; }
 }
 const rahNr = () => { const m = $('lC').value.trim().match(/^(\d{1,2})[.,](\d{2})$/) || $('lC').value.trim().match(/^(\d{2})(\d{2})$/); return m ? m[1].padStart(2, '0') + m[2] : null; };
 function rahDa() { const c = rahNr(), p = c && PROG.get(c); $('lDa').hidden = !p || c === li.id; if (p) $('lDa').textContent = `${fmtR(c)} gibt es schon: ${p.n}. Beim Speichern gilt in dieser App Ihre neue Bezeichnung.`; }
 /* Prüfen und speichern. Gibt true zurück, wenn gespeichert wurde */
-function liSichern(wort = []) {
+function liSichern() {
   const n = $('lN').value.trim(), fehlt = [];
   if (!n) fehlt.push(li.art === 'arb' ? 'der Testpunkt' : 'die Bezeichnung');
-  if (wort.length) { say(`${wort.join(', ')} ist keine Frequenz von 0 bis 100. Nicht gespeichert.`, true); return false; }
   if (li.art === 'rah') {
     const c = rahNr(); if (!c) fehlt.unshift('die Nummer mit vier Ziffern, z. B. 22.13'); if (fehlt.length) { say('Es fehlt ' + fehlt.join(' und ') + '.', true); return false; }
     const g = $('lG').value.trim(), E = {...(meta.eigene || {})}; if (li.id && li.id !== c) delete E[li.id]; E[c] = {n, b:$('lB').value, ...(g ? {s:g} : {})};
     setMeta('eigene', E); katalogLaden(); liLeeren(); liZeilen(); say(`Gespeichert: ${fmtR(c)} ${n}`); return true;
   }
-  const t = liTiere(), f = F6.map(i => $('lF' + i).value.trim()); if (!t) fehlt.push('die Tierart oder Mensch');
-  const w = f.map((x, i) => { if (!x) return null; const z = Lesen.zahl(x); return z !== null ? z : i && !/^\d/.test(x) ? x : NaN; }); while (w.length && w[w.length - 1] === null) w.pop();
-  if (w[0] === undefined || w[0] === null) fehlt.push('die Frequenz F1');
+  const t = liTiere(), z = Lesen.zellen(F6.map(i => $('lF' + i).value)), b = [$('lZ').value.trim(), z.b].filter(Boolean).join(' ');
+  if (!t) fehlt.push('die Tierart oder Mensch'); if (!z.f.length && !z.b) fehlt.push('die Frequenz F1');
   if (fehlt.length) { say('Es fehlt ' + fehlt.join(' und ') + '.', true); return false; }
-  const s = w.findIndex(Number.isNaN); if (s >= 0) { say(`F${s + 1}: „${f[s]}“ ist keine Frequenz von 0 bis 100. Nicht gespeichert.`, true); return false; }
-  const e = {id:li.id || uid(), n, t, f:w}, L = ARB(); if (L.some(x => x.id !== e.id && arbGleich(x, e))) { say(`${n} steht genau so schon in der Liste.`, true); return false; }
+  const e = {id:li.id || uid(), n, t, f:z.f, ...(b ? {b} : {})}, L = ARB(); if (L.some(x => x.id !== e.id && arbGleich(x, e))) { say(`${n} steht genau so schon in der Liste.`, true); return false; }
   setMeta('arbeitsliste', li.id ? L.map(x => x.id === li.id ? e : x) : [...L, e]); liLeeren(); liZeilen();
-  say(`Gespeichert: ${n} (${tierText(t)}) ${w.map(x => x === null ? '–' : wertText(x)).join(' / ')}`); return true;
+  say(`Gespeichert: ${n} (${tierText(t)}) ${z.f.map(x => x === null ? '–' : wertText(x)).join(' / ') || 'ohne Frequenz'}${b ? `. Bemerkung: ${b}` : ''}`); return true;
 }
 function liBearbeiten(id) {
   liLeeren(); diktatNeu(); li.id = id; $('lX').hidden = false; $('lS').textContent = 'Änderung speichern';
@@ -939,8 +956,8 @@ function liZeilen() {
   const q = li.q.trim().toLowerCase(), MAX = 300; let h, n, g;
   if (li.art === 'arb') {
     const L = ARB(), z = q.replace('.', ','); g = L.length;
-    const l = L.filter(e => !q || e.n.toLowerCase().includes(q) || e.f.some(f => typeof f === 'number' && wertText(f).startsWith(z))).sort(li.sort === 'f' ? (a, b) => a.f[0] - b.f[0] : (a, b) => a.n.localeCompare(b.n, 'de') || a.f[0] - b.f[0]); n = l.length;
-    h = (li.voll ? l : l.slice(0, MAX)).map(e => `<button class="lz" data-li="${esc(e.id)}"><span><b>${esc(e.n)}</b> <span class="mut">${esc(tierText(e.t))}</span></span><span class="num">${e.f.map((f, i) => f === null ? '' : `<span${i ? ' class="mut"' : ''}>${esc(wertText(f))}</span>`).join(' ')}</span></button>`).join('');
+    const l = L.filter(e => !q || mitB(e).toLowerCase().includes(q) || e.f.some(f => typeof f === 'number' && wertText(f).startsWith(z))).sort(li.sort === 'f' ? (a, b) => (a.f[0] ?? 1e5) - (b.f[0] ?? 1e5) : (a, b) => a.n.localeCompare(b.n, 'de') || (a.f[0] ?? 1e5) - (b.f[0] ?? 1e5)); n = l.length;
+    h = (li.voll ? l : l.slice(0, MAX)).map(e => `<button class="lz" data-li="${esc(e.id)}"><span><b>${esc(e.n)}</b>${e.b ? ` <span class="bem">${esc(e.b)}</span>` : ''} <span class="mut">${esc(tierText(e.t))}</span></span><span class="num">${e.f.map((f, i) => f === null ? '' : `<span${i ? ' class="mut"' : ''}>${esc(wertText(f))}</span>`).join(' ') || '<span class="mut">ohne Frequenz</span>'}</span></button>`).join('');
   } else {
     const E = Object.entries(meta.eigene || {}).map(([c, v]) => [c, typeof v === 'string' ? {n:v} : v]).sort(); g = E.length;
     const l = E.filter(([c, v]) => !q || fmtR(c).startsWith(q.replace(',', '.')) || v.n.toLowerCase().includes(q)); n = l.length;
@@ -954,9 +971,9 @@ function diktat(b, text) {
   if (text === (b.lt || '')) return; b.lt = text; text ? dTeile.set(b, text) : dTeile.delete(b);
   const s = Lesen.teilen([li.rest, ...dTeile.values()].join(' ')), les = x => li.art === 'arb' ? Lesen.zeile(x) : Lesen.rah(x);
   const tun = x => { if (x.leer) liLeeren(); const r = les(x.s); liSetzen(r); return r; };
-  let gut = true; for (const x of s.fertig) { const r = tun(x); gut = liSichern(r.fehler || []); if (!gut) break; }
+  let gut = true; for (const x of s.fertig) { tun(x); gut = liSichern(); if (!gut) break; }
   if (s.fertig.length) { li.rest = gut ? s.rest : ''; dTeile.clear(); manuell(); if (gut && s.rest.trim()) tun(s.offen); return; }
-  const r = tun(s.offen); if (r.fehler && r.fehler.length) say(`${r.fehler.join(', ')} ist keine Frequenz von 0 bis 100.`, true); else say(s.offen.leer && !s.offen.s.trim() ? 'Felder geleert.' : 'Verstanden. Stimmt alles, sagen Sie „speichern“.');
+  tun(s.offen); say(s.offen.leer && !s.offen.s.trim() ? 'Felder geleert.' : 'Verstanden. Stimmt alles, sagen Sie „speichern“.');
 }
 
 /* ---------- Einlesen aus Foto, PDF oder Text, alles auf diesem Gerät ---------- */
@@ -968,7 +985,7 @@ function einleseFenster() {
   <div id="eP" class="two" hidden><label>Ab Seite<input id="eV" type="number" min="1" value="1"></label><label>bis Seite<input id="eB" type="number" min="1" value="1"></label></div><div id="eA" class="acts" hidden><button id="eL">Seiten lesen</button></div>
   <p id="eM" class="hin" role="status" hidden></p>
   <div id="eBild"></div>
-  <label><b>Erkannter oder eingefügter Text</b><textarea id="eT" rows="7" spellcheck="false" autocorrect="off" placeholder="${arb ? 'Je Zeile: Testpunkt  H  22,50  35,00' : 'Je Zeile: 22.13  Bezeichnung'}"></textarea></label>
+  <label><b>Erkannter oder eingefügter Text</b><textarea id="eT" rows="7" spellcheck="false" autocorrect="off" placeholder="${arb ? 'Je Zeile: Testpunkt  H  22,50  35,00  Bemerkung' : 'Je Zeile: 22.13  Bezeichnung'}"></textarea></label>
   <div class="acts"><button id="eG">Text auswerten</button></div><div id="eR"></div></div>`;
   $('listen').scrollTop = 0; $('eZ').onclick = listen; $('eW').onclick = () => $('bild').click(); $('eG').onclick = () => auswertenText($('eT').value); $('eL').onclick = pdfSeiten;
 }
@@ -1013,7 +1030,7 @@ function auswertenText(x) {
   const da = z => arb ? ARB().some(e => arbGleich(e, z)) : PROG.has(z.c.replace('.', '')) && PROG.get(z.c.replace('.', '')).n === z.n, z = r.zeilen.map(z => ({...z, da:da(z)})), uns = z.filter(x => x.grund).length, dop = z.filter(x => x.da).length;
   R.innerHTML = `<h2>${z.length} ${z.length === 1 ? 'Zeile' : 'Zeilen'} erkannt</h2><p>${[uns && `${uns} unsicher, gelb markiert und nicht angehakt`, dop && `${dop} schon vorhanden`].filter(Boolean).join(', ') || 'Alle Zeilen sind vollständig'}. Bitte vor dem Übernehmen vergleichen.</p>
   ${arb ? '' : `<label>Gilt für<select id="eBe">${RAHBER}</select></label>`}
-  <div class="et ${arb ? 'a' : 'r'}">${z.map((e, i) => `<div class="ez${e.grund ? ' uns' : ''}" data-i="${i}"><input type="checkbox" aria-label="Übernehmen"${e.grund || e.da ? '' : ' checked'}>${arb ? `<input class="n" aria-label="Testpunkt" value="${esc(e.n)}"><input class="t" aria-label="H, K, P oder M" value="${esc(e.t)}" maxlength="4" autocapitalize="characters"><input class="f num" aria-label="Frequenzen" value="${esc(e.f.map(wertText).join('  '))}">` : `<input class="c num" aria-label="Nummer" value="${esc(e.c)}"><input class="n" aria-label="Bezeichnung" value="${esc(e.n)}">`}${e.grund || e.da ? `<small>${esc([e.grund, e.da && 'schon vorhanden'].filter(Boolean).join(', '))}</small>` : ''}</div>`).join('')}</div>
+  <div class="et ${arb ? 'a' : 'r'}">${z.map((e, i) => `<div class="ez${e.grund ? ' uns' : ''}" data-i="${i}"><input type="checkbox" aria-label="Übernehmen"${e.grund || e.da ? '' : ' checked'}>${arb ? `<input class="n" aria-label="Testpunkt" value="${esc(e.n)}"><input class="b" aria-label="Bemerkung" placeholder="Bemerkung" value="${esc(e.b)}"><input class="t" aria-label="H, K, P oder M" value="${esc(e.t)}" maxlength="4" autocapitalize="characters"><input class="f num" aria-label="Frequenzen" value="${esc(e.f.map(x => x === null ? '–' : wertText(x)).join('  '))}">` : `<input class="c num" aria-label="Nummer" value="${esc(e.c)}"><input class="n" aria-label="Bezeichnung" value="${esc(e.n)}">`}${e.grund || e.da ? `<small>${esc([e.grund, e.da && 'schon vorhanden'].filter(Boolean).join(', '))}</small>` : ''}</div>`).join('')}</div>
   ${r.rest.length ? `<h2>Nicht zugeordnet (${r.rest.length})</h2><p class="mut">${r.rest.slice(0, 60).map(esc).join('<br>')}${r.rest.length > 60 ? '<br>…' : ''}</p>` : ''}
   <div class="acts"><button class="pri" id="eU">Angehakte übernehmen</button></div>`;
   $('eU').onclick = uebernehmen;
@@ -1024,9 +1041,9 @@ function uebernehmen() {
   const fehl = (z, x) => { z.classList.add('uns'); falsch ||= [z, x]; };
   for (const z of $('eR').querySelectorAll('.ez')) { if (!z.querySelector('[type=checkbox]').checked) continue; const w = k => z.querySelector('.' + k).value.trim();
     if (!w('n')) { fehl(z, 'Name fehlt'); continue; }
-    if (arb) { const t = Lesen.ordnen(w('t').toUpperCase()), f = w('f').split(/\s{2,}|\s(?=\d)|(?<=\d)\s/).filter(Boolean).map((x, i) => { const v = Lesen.zahl(x); return v !== null ? v : i && !/^\d/.test(x) ? x : NaN; });
-      if (!t || /[^HKPM\s,\/]/.test(w('t').toUpperCase())) { fehl(z, 'Tierart H, K, P oder M fehlt'); continue; } if (!f.length || f.some(Number.isNaN) || f.length > 6) { fehl(z, 'Frequenz stimmt nicht'); continue; }
-      const e = {id:uid(), n:w('n'), t, f}; if ([...ARB(), ...neuL].some(x => arbGleich(x, e))) doppelt++; else neuL.push(e);
+    if (arb) { const t = Lesen.ordnen(w('t').toUpperCase()), x = Lesen.folge(w('f').split(/\s+/).filter(Boolean).map(x => x === '–' ? '' : x), true), b = [w('b'), x.b].filter(Boolean).join(' ');
+      if (!t || /[^HKPM\s,\/]/.test(w('t').toUpperCase())) { fehl(z, 'Tierart H, K, P oder M fehlt'); continue; } if (!x.f.length && !b) { fehl(z, 'Frequenz fehlt'); continue; }
+      const e = {id:uid(), n:w('n'), t, f:x.f, ...(b ? {b} : {})}; if ([...ARB(), ...neuL].some(x => arbGleich(x, e))) doppelt++; else neuL.push(e);
     } else { const m = w('c').match(/^(\d{2})[.,]?(\d{2})$/); if (!m) { fehl(z, 'Nummer stimmt nicht'); continue; } E[m[1] + m[2]] = {n:w('n'), b:$('eBe').value}; n++; } }
   if (falsch) { falsch[0].scrollIntoView({block:'center'}); return say(`${falsch[1]}. Bitte in der gelben Zeile ergänzen oder den Haken entfernen. Es wurde noch nichts übernommen.`, true); }
   if (arb) { n = neuL.length; if (n) setMeta('arbeitsliste', [...ARB(), ...neuL]); } else if (n) { setMeta('eigene', E); katalogLaden(); }
@@ -1036,7 +1053,7 @@ function uebernehmen() {
 /* Aus einer Sicherung: vorhandene Einträge bleiben, fehlende kommen dazu */
 function arbeitMischen(l) {
   const da = new Map(ARB().map(e => [e.id, e])), L = [...ARB()]; let n = 0;
-  for (const x of Array.isArray(l) ? l : []) { if (!x || !x.n || !Array.isArray(x.f)) continue; const e = {id:/^[\w-]+$/.test(x.id) ? x.id : uid(), n:String(x.n), t:Lesen.ordnen(String(x.t || '')), f:x.f.slice(0, 6).map(v => v === null || Number.isInteger(v) && v >= 0 && v <= 10000 ? v : String(v))}; if (!e.t || typeof e.f[0] !== 'number' || da.has(e.id) || L.some(y => arbGleich(y, e))) continue; L.push(e); n++; }
+  for (const x of Array.isArray(l) ? l : []) { if (!x || !x.n || !Array.isArray(x.f)) continue; const e = Lesen.norm({id:/^[\w-]+$/.test(x.id) ? x.id : uid(), n:String(x.n), t:Lesen.ordnen(String(x.t || '')), f:x.f.slice(0, 6).map(v => v === null || Number.isInteger(v) && v >= 0 && v <= 10000 ? v : String(v)), ...(x.b ? {b:String(x.b)} : {})}); if (!e.t || da.has(e.id) || L.some(y => arbGleich(y, e))) continue; L.push(e); n++; }
   if (n) setMeta('arbeitsliste', L); return n;
 }
 
@@ -1277,7 +1294,7 @@ $('helpBtn').onclick = () => form('So sprechen Sie mit der App', `<dl>
     db = await openDB(); const [p, t, m] = await Promise.all(['patienten','tests','meta'].map(readAll));
     if (MODUL) for (const x of PRAXIS.tiere || []) { const b = (PRAXIS.besitzer || []).find(y => y.id === x.besitzerId); patients.set(x.id, {id:x.id, name:x.name || '(ohne Namen)', art:x.art || '', halter:b ? [b.vorname, b.nachname].filter(Boolean).join(' ') : ''}); }
     else p.forEach(x => patients.set(x.id, x)); t.forEach(x => tests.set(x.id, x)); m.forEach(x => meta[x.id] = x.wert);
-    katalogLaden();
+    arbUmstellen(); katalogLaden();
     $('mitH').checked = meta.mitHuman !== false; T.bereich = meta.bereich || 'tier'; kopf();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch { db = null; say('Dieser Browser speichert hier nichts dauerhaft. Bitte Tests am Ende als Datei sichern.', true); }
